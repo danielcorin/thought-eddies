@@ -137,3 +137,13 @@ automatically.
 - Environment manager: mise (not direnv)
 - Quote paths with special characters in bash
 - Prefer Astro components; use React only when interactivity requires it
+
+## Agent gotchas
+
+- **DNS and redirects:** `danielcorin.com` and `www` are proxied `AAAA 100::` records; www is served by the Worker route in `wrangler.jsonc`. Cloudflare redirect rules handle HTTP→HTTPS and apex→www. Never point records back at `thought-eddies.pages.dev`: detaching a Pages custom domain silently stops Cloudflare serving a proxied CNAME to it, which took www down once. Wrangler's OAuth token can't read zone rules or DNS, and Dan makes domain changes himself.
+- **Footer shader** (`src/components/EddyCurrents.astro`, notes in `design/eddy-currents.md`): no pointer interaction; Dan had it removed. Don't add it back unless asked.
+- `astro dev` daemonizes: manage it with `npx astro dev stop|status|logs`. Stale servers pile up on 4321+ and can serve an old bundle; kill listeners on 4321–4328 before verifying.
+- A dev-only "Invalid hook call" comes from mixed Vite optimizer generations: stop the server, `rm -rf node_modules/.vite*`, restart, reload tabs.
+- Running `prettier` directly ignores the plugins and mangles MDX JSX comments. Put author notes in frontmatter `#` comments; pass `--plugin prettier-plugin-astro` for `.astro` files.
+- **Browser checks:** borrow `playwright-core` from a sibling project with the shared `~/Library/Caches/ms-playwright` browsers. Headless Chromium needs `--use-angle=metal --enable-gpu` for real WebGL. Use `waitUntil: 'load'`; `networkidle` never resolves under `astro dev`. Safari never reports `navigator.deviceMemory`, so a missing value isn't low memory.
+- **Dependency updates:** `pnpm update '!sequoia-cli'` (a plain update moves it past 0.5.7 and fails with `ERR_PNPM_UNUSED_PATCH`). Dependabot alerts on sequoia-cli's declared deps only touch unused copies (it ships one bundle), so overrides clear them. Use `^x.y.z` floors in `pnpm.overrides`, not exact pins. Stay on TypeScript 6 until `@astrojs/check` supports 7 (`astro check` runs in pre-commit).
