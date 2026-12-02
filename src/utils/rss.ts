@@ -20,15 +20,19 @@ function stripAnsiCodes(text: string): string {
 // anything marked data-feed="hide", and unwrap Astro's island elements so only
 // the server-rendered HTML remains.
 export function cleanFeedHtml(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, '')
-    .replace(
-      /<([a-z][a-z0-9-]*)\b[^>]*\bdata-feed="hide"[^>]*>[\s\S]*?<\/\1>/gi,
-      ''
-    )
-    .replace(/<\/?astro-(?:island|slot|static-slot)\b[^>]*>/gi, '');
+  return (
+    html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, '')
+      .replace(
+        /<([a-z][a-z0-9-]*)\b[^>]*\bdata-feed="hide"[^>]*>[\s\S]*?<\/\1>/gi,
+        ''
+      )
+      .replace(/<\/?astro-(?:island|slot|static-slot)\b[^>]*>/gi, '')
+      // Author and generator notes, such as the one atop every link post.
+      .replace(/<!--[\s\S]*?-->/g, '')
+  );
 }
 
 // Add RSS footer with thank you message

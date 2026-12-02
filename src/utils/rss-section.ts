@@ -9,7 +9,8 @@ import svelteRenderer from '@astrojs/svelte/server.js';
 import { loadRenderers } from 'astro:container';
 import { addRSSFooter, cleanFeedHtml } from './rss';
 
-type ContentSection = 'posts' | 'logs' | 'til' | 'garden' | 'projects';
+type ContentSection =
+  'posts' | 'logs' | 'til' | 'garden' | 'projects' | 'links';
 
 export async function generateSectionRSSFeed(
   context: { site: string },
@@ -61,6 +62,22 @@ export async function generateSectionRSSFeed(
         htmlContent = `<p>${'description' in item.data ? item.data.description || '' : ''}</p>`;
       }
 
+      // A link post points at someone else's page, as a link blog does; its
+      // page here is the comments URL and its note, if any, the content.
+      if (section === 'links') {
+        const note = htmlContent.trim();
+        return {
+          title: item.data.title,
+          pubDate: getDate(item.data as Record<string, any>),
+          description: item.data.title,
+          link: (item.data as { target: string }).target,
+          commentsUrl: `/links/${item.id}/`,
+          customData: note
+            ? `<content:encoded><![CDATA[${note}]]></content:encoded>`
+            : undefined,
+        };
+      }
+
       // Add RSS footer with thank you message
       htmlContent = addRSSFooter(htmlContent);
 
@@ -105,6 +122,7 @@ export async function generateSectionRSSFeed(
     til: 'Thought Eddies - Today I Learned',
     garden: 'Thought Eddies - Garden',
     projects: 'Thought Eddies - Projects',
+    links: 'Thought Eddies - Link Blog',
   };
 
   const sectionDescriptions: Record<ContentSection, string> = {
@@ -113,6 +131,7 @@ export async function generateSectionRSSFeed(
     til: 'Today I Learned notes and discoveries',
     garden: 'Digital garden entries and evergreen notes',
     projects: 'Project showcases',
+    links: "Things around the web I've enjoyed",
   };
 
   const response = await rss({

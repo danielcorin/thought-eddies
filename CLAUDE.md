@@ -30,12 +30,14 @@ Local environment variables are loaded from `.env` by mise (configured in
 ## Deployment
 
 The site is a Cloudflare **Worker** (`thought-eddies`), deployed by
-`.github/workflows/deploy-site.yml` on push to `main`. `@astrojs/cloudflare` v14
-emits `dist/client` (static assets) + `dist/server` (SSR worker) and generates
-`dist/server/wrangler.json`, which the root `wrangler.jsonc` feeds into — so
-`wrangler deploy` must run _after_ `pnpm build`.
-
-Nearly every route is prerendered; `src/pages/api/feed.ts` is the one SSR route.
+`.github/workflows/deploy-site.yml` on push to `main`. Every route is
+prerendered, feeds included (the link blog's feed is `/links/rss.xml`, built
+from `src/content/links`), so `@astrojs/cloudflare` v14 emits an assets-only
+Worker: `dist/client` plus a generated `dist/client/wrangler.json` that the root
+`wrangler.jsonc` feeds into (`dist/server` stays empty) — so `wrangler deploy`
+must run _after_ `pnpm build`. Adding a route with `prerender = false` brings
+back a server Worker in `dist/server`. Unknown paths get `404.html` through
+`assets.not_found_handling`.
 
 Note: this used to be a Cloudflare **Pages** project. Pages expected a flat
 `dist/`, so don't point a build at `dist` and expect it to serve — that
@@ -49,6 +51,7 @@ Use mise tasks for new content (`just` is a project-local alias for `mise`):
 - `mise run til category "Title"` - new TIL entry
 - `mise run log` - new daily log
 - `mise run sync-logs` - pull entries from the Logs journal, then commit and push `src/content/logs` (`--dry-run` to preview without committing)
+- `mise run links` - write link posts (`src/content/links`) from the Links app's publishing collection (Way Enough) via `links list --publishing true` (`-- --dry-run` to preview). Identity is the Links `itemId`; slugs never change, removal from the collection never deletes a post, the item's note becomes the body, and `updatedAt` moves only when the rendered post changes. Raindrop is frozen and no longer read.
 
 Content schemas are defined in `src/content/config.ts`. Key fields:
 

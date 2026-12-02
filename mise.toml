@@ -86,8 +86,8 @@ git push
 ' sync-logs'''
 
 [tasks.links]
-description = "Convert a Raindrop collection to link posts"
-run = "python3 scripts/raindrop_links_to_posts.py"
+description = "Sync the Links app's publishing collection (Way Enough) to link posts"
+run = "python3 scripts/sync_links.py"
 
 [tasks.link-webmentions]
 description = "Discover or send Webmentions for link posts (dry-run by default)"

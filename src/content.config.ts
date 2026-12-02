@@ -85,7 +85,7 @@ const links = defineCollection({
     target: z.url(),
     createdAt: z.date(),
     updatedAt: z.date().optional(),
-    raindropId: z.number().int().positive(),
+    itemId: z.guid(),
     tags: z.array(z.string()).optional().default([]),
     draft: z.boolean().optional().default(false),
   }),

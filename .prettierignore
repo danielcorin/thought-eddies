@@ -35,7 +35,7 @@ pnpm-lock.yaml
 # Exclude specific MDX file from formatting
 src/content/posts/2024/claude-artifacts/index.mdx
 
-# Generated from Raindrop; formatting would make the importer non-idempotent
+# Generated from Links (scripts/sync_links.py); formatting would make the sync non-idempotent
 src/content/links/
 
 # Reprise recordings are machine-written; pretty-printing inflates the download

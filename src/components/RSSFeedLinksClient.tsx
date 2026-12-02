@@ -31,16 +31,9 @@ export default function RSSFeedLinksClient({
       setError(null);
 
       try {
-        const resolvedFeedUrl = new URL(feedUrl, window.location.origin);
-        const requestUrl =
-          resolvedFeedUrl.origin === window.location.origin
-            ? resolvedFeedUrl.href
-            : `/api/feed?url=${encodeURIComponent(resolvedFeedUrl.href)}`;
-
-        // Same-origin feeds can be fetched directly. External feeds go through
-        // our proxy because hosts such as raindrop.page don't send CORS headers.
+        // Every feed is built with the site, so it's always same-origin.
         // Always request the current feed instead of reusing a browser cache.
-        const response = await fetch(requestUrl, { cache: 'no-store' });
+        const response = await fetch(feedUrl, { cache: 'no-store' });
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);

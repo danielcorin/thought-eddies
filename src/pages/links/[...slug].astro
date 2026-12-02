@@ -20,7 +20,7 @@ const canonicalUrl = new URL(`/links/${link.id}/`, Astro.site).toString();
 const published = link.data.createdAt.toISOString();
 const displayDate = published.split('T')[0];
 const targetHost = new URL(link.data.target).hostname.replace(/^www\./, '');
-// Most bookmarks are generated from Raindrop with no commentary. Keep those
+// Most bookmarks are generated from Links with no commentary. Keep those
 // out of search results so they don't read as thin pages.
 const commentary = getContentPreview(link.body ?? '', 160);
 ---

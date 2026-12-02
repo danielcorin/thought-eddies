@@ -35,7 +35,7 @@ jobs:
         env:
           WEBMENTION_IO_TOKEN: ${{ secrets.WEBMENTION_IO_TOKEN }}
 
-      # The build regenerates dist/server/wrangler.json and the
+      # The build regenerates dist/client/wrangler.json and the
       # .wrangler/deploy redirect, so plain `wrangler deploy` picks them up.
       - name: Deploy Worker
         run: npx wrangler deploy
