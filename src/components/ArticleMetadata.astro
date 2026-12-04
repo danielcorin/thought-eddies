@@ -45,7 +45,7 @@ const formatDate = (date: string | Date) =>
 const hasUpdated =
   updatedAt &&
   createdAt &&
-  new Date(updatedAt).toISOString() !== new Date(createdAt).toISOString();
+  formatDate(updatedAt) !== formatDate(createdAt);
 ---
 
 <div class="article-metadata">
