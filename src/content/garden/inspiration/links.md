@@ -43,3 +43,4 @@ draft: false
 - https://timkellogg.me/
 - https://www.mowglii.com/
 - https://danielmiessler.com/
+- https://joetorreggiani.com/
