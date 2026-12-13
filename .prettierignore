@@ -40,3 +40,6 @@ src/content/links/
 
 # Reprise recordings are machine-written; pretty-printing inflates the download
 *.reprise.json
+
+# Written by scripts/sync_project_timeline.py, one project per line
+src/data/project-timeline.json

@@ -48,7 +48,7 @@ export const GET: APIRoute = async () => {
 - [Posts](/posts.md): Long-form articles and essays
 - [TIL](/til.md): Today I Learned entries overview
 - [Logs](/logs.md): Daily logs and thoughts
-- [Projects](/projects.md): Personal projects and experiments
+- [Projects](/projects.md): Timeline of my software projects, by week
 - [Garden](/garden.md): Thoughts, ideas and essays I tend to
 - [Tags](/tags.md): Browse content by topic
 - [Feeds](/feeds.md): External RSS/Atom feeds I follow

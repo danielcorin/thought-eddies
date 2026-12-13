@@ -1,0 +1,83 @@
+# Settings for scripts/sync_project_timeline.py (`mise run project-timeline`).
+#
+# This repository is public, so this file may only name directories and public
+# repositories. Categorize or exclude private repositories in
+# ~/.config/thought-eddies/project-timeline.toml instead:
+#
+#   exclude = ["owner/automated-data-repo"]
+#
+#   [repos]
+#   "path/under/dev-root" = "Agents & LLMs"
+#   "owner/github-only-repo" = "Games"
+
+dev_root = "~/dev"
+
+# Every repo these GitHub owners have (forks aside) counts, checked out or not:
+# repos missing from dev_root are cloned into cache_dir and fetched on each run.
+github_owners = ["danielcorin", "filaebot"]
+cache_dir = "~/.cache/thought-eddies/project-timeline"
+max_clone_mb = 500
+
+# Commits by these author names (Filae is Dan's agent), or by the email in your
+# global git config (read at run time, so it never lands here), count; everyone
+# else's don't. A repository where most commits are someone else's (a clone or
+# fork) is left out.
+authors = ["Dan Corin", "Daniel Corin", "Filae", "filaebot"]
+
+# Order is the color order on the page; append new categories at the end.
+categories = [
+  "Mac & iOS apps",
+  "Agents & LLMs",
+  "Games",
+  "Writing & sites",
+  "Work & business",
+  "Experiments",
+  "Developer tools",
+  "Web apps",
+]
+default_category = "Experiments"
+
+# Repositories that are mostly Swift fall in this category unless a rule below says otherwise.
+swift_category = "Mac & iOS apps"
+
+# Directory names never scanned.
+skip = ["*-worktrees", "node_modules", "tmp"]
+
+# Path prefixes under dev_root; the first match wins.
+[prefixes]
+"macapps-monorepo/" = "Mac & iOS apps"
+"macapps-public/" = "Mac & iOS apps"
+"games/" = "Games"
+"work/" = "Work & business"
+"lab/" = "Experiments"
+
+# Public repositories by GitHub name.
+[repos]
+"blog" = "Writing & sites"
+"thought-eddies" = "Writing & sites"
+"Tomo" = "Mac & iOS apps"
+"Delta" = "Agents & LLMs"
+"bots-doing-things" = "Agents & LLMs"
+"impulse" = "Agents & LLMs"
+"llm_connections" = "Agents & LLMs"
+"llm-api" = "Agents & LLMs"
+"marlow-ai" = "Agents & LLMs"
+"write-partner" = "Agents & LLMs"
+"threads-agent-bridge" = "Agents & LLMs"
+"threads.space" = "Agents & LLMs"
+"tactic" = "Games"
+"Hearts" = "Games"
+"adventure-of-penelope" = "Games"
+"shell-ai" = "Agents & LLMs"
+"latent-space-explorer" = "Agents & LLMs"
+"threads-agent-tools" = "Agents & LLMs"
+"threads-cli" = "Agents & LLMs"
+"way-enough-newsletter" = "Writing & sites"
+"qc" = "Developer tools"
+"wf" = "Developer tools"
+"func.py" = "Developer tools"
+"my-hammerspoon" = "Developer tools"
+"dotfiles" = "Developer tools"
+"book_club" = "Web apps"
+"heysubway" = "Web apps"
+"petnames" = "Web apps"

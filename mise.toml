@@ -85,6 +85,22 @@ git commit -m "Logs" -- src/content/logs
 git push
 ' sync-logs'''
 
+[tasks.project-timeline]
+description = "Rebuild the /projects timeline from git history in ~/dev, then commit and push it (--dry-run to preview)"
+run = '''
+bash -c '
+set -e
+python3 scripts/sync_project_timeline.py "$@"
+case " $* " in *" --dry-run "*) exit 0 ;; esac
+git add src/data/project-timeline.json
+if git diff --cached --quiet -- src/data/project-timeline.json; then
+  echo "No timeline changes to commit"
+  exit 0
+fi
+git commit -m "Project timeline" -- src/data/project-timeline.json
+git push
+' project-timeline'''
+
 [tasks.links]
 description = "Sync the Links app's publishing collection (Way Enough) to link posts"
 run = "python3 scripts/sync_links.py"

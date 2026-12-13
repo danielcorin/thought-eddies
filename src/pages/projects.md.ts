@@ -1,48 +1,50 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
-import { formatDate } from '@utils/markdownEndpoints';
+import {
+  createErrorResponse,
+  createMarkdownResponse,
+} from '@utils/markdownEndpoints';
+import timeline from '../data/project-timeline.json';
+import type { TimelineData } from '@components/ProjectTimeline';
 
 export const prerender = true;
 
+const data = timeline as unknown as TimelineData;
+const num = new Intl.NumberFormat('en-US');
+
+// The Markdown copy of /projects, the project timeline.
 export const GET: APIRoute = async () => {
   try {
-    // Get all projects and sort by date
-    const projects = await getCollection('projects', ({ data }) => !data.draft);
-    const sortedProjects = projects.sort((a, b) => {
-      const dateA = new Date(a.data.createdAt || 0).getTime();
-      const dateB = new Date(b.data.createdAt || 0).getTime();
-      return dateB - dateA;
-    });
+    const years = [
+      ...new Set(data.projects.map((p) => p.first.slice(0, 4))),
+    ].sort();
+    const named = data.projects.filter((p) => p.name);
 
     let content = `# Projects
 
-Personal projects and experiments.
+My software projects since ${years[0]}, as of ${data.asOf}. Projects with a public repository or a write-up are named; the rest are counted by category. Lines added excludes lockfiles, data files, and generated code.
 
-## All Projects
+## Projects started per year
 
+| Category | ${years.join(' | ')} |
+| --- | ${years.map(() => '---:').join(' | ')} |
 `;
-
-    sortedProjects.forEach((project) => {
-      const date = formatDate(project.data.createdAt || new Date(0));
-      const slug = project.id.replace(/\.mdx?$/, '');
-
-      content += `### [${project.data.title}](/projects/${slug}/index.md)\n`;
-      content += `*${date}*\n\n`;
-
-      if (project.data.description) {
-        content += `${project.data.description}\n\n`;
-      }
+    data.categories.forEach((category, i) => {
+      const counts = years.map(
+        (y) =>
+          data.projects.filter((p) => p.category === i && p.first.startsWith(y))
+            .length
+      );
+      content += `| ${category} | ${counts.join(' | ')} |\n`;
     });
 
-    return new Response(content, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/markdown; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600',
-      },
-    });
+    content += `\n## Public projects\n\n| Project | Category | First commit | Last commit | Commits | Lines added |\n| --- | --- | --- | --- | ---: | ---: |\n`;
+    for (const p of named) {
+      const link = p.page ? `[${p.name}](${p.page})` : `[${p.name}](${p.url})`;
+      content += `| ${link} | ${data.categories[p.category]} | ${p.first} | ${p.last} | ${num.format(p.commits)} | ${num.format(p.added)} |\n`;
+    }
+
+    return createMarkdownResponse(content);
   } catch (error) {
-    console.error('Error generating projects.md:', error);
-    return new Response('Internal server error', { status: 500 });
+    return createErrorResponse(error);
   }
 };

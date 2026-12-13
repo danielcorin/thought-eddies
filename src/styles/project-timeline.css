@@ -1,0 +1,288 @@
+/* /projects: see src/components/ProjectTimeline.tsx */
+
+body:has(.project-timeline-page) main {
+  max-width: min(1180px, calc(100% - 2rem));
+}
+
+.project-timeline-page {
+  /* Category colors, in the order of `categories` in scripts/project_timeline.toml. */
+  --pt-cat-0: #338ced;
+  --pt-cat-1: #e76624;
+  --pt-cat-2: #00a888;
+  --pt-cat-3: #d28e05;
+  --pt-cat-4: #e24d8b;
+  --pt-cat-5: #0aac23;
+  --pt-cat-6: #9887ef;
+  --pt-cat-7: #eb6263;
+  --pt-band: color-mix(in srgb, var(--color-ink) 3.5%, transparent);
+  --pt-grid: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  padding-top: 0.5rem;
+}
+
+:root.light .project-timeline-page {
+  --pt-cat-0: #257de0;
+  --pt-cat-1: #f47230;
+  --pt-cat-2: #00b894;
+  --pt-cat-3: #f2a600;
+  --pt-cat-4: #ee7fac;
+  --pt-cat-5: #008a17;
+  --pt-cat-6: #6a4ce2;
+  --pt-cat-7: #ec4647;
+}
+
+.project-timeline-header {
+  margin: 0 auto 1.5rem;
+  max-width: 75ch;
+  text-align: center;
+}
+
+.project-timeline-header h1.page-title {
+  margin-bottom: 0.25rem;
+  padding-bottom: 0;
+}
+
+.project-timeline-header p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.pt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  margin-bottom: 0.6rem;
+  color: var(--color-ink-light);
+}
+
+.pt-controls select {
+  font: inherit;
+  color: var(--color-ink);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 0.15rem 0.4rem;
+}
+
+.pt-segmented {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.pt-segmented button {
+  font: inherit;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  padding: 0.15rem 0.7rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.pt-segmented button + button {
+  border-left: 1px solid var(--color-border);
+}
+
+.pt-segmented button:hover {
+  background: var(--pt-grid);
+}
+
+.pt-segmented button[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+
+.pt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-light);
+}
+
+.pt-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.pt-legend i,
+.pt-tip i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.pt-scroll {
+  /* Scrolls sideways on narrow screens only; never vertically. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
+.pt svg {
+  display: block;
+  overflow: visible;
+}
+
+.pt svg text {
+  fill: var(--color-ink);
+  font-size: 10px;
+}
+
+.pt .pt-muted,
+.pt .pt-tick,
+.pt .pt-totals {
+  fill: var(--color-ink-light);
+}
+
+.pt .pt-tick-year,
+.pt .pt-strip-title {
+  font-weight: 600;
+}
+
+.pt .pt-totals {
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt .pt-name {
+  font-size: 9.5px;
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3px;
+}
+
+.pt a .pt-name {
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+}
+
+.pt a:hover .pt-name {
+  fill: var(--color-link);
+}
+
+.pt-stripe {
+  fill: var(--pt-band);
+}
+
+.pt .pt-band-name,
+.pt .pt-section {
+  fill: var(--color-ink-light);
+}
+
+.pt .pt-section {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pt-column {
+  fill: var(--color-ink);
+  fill-opacity: 0.07;
+  pointer-events: none;
+}
+
+.pt-milestone {
+  pointer-events: none;
+}
+
+.pt-milestone line {
+  stroke: var(--color-ink-light);
+  stroke-opacity: 0.55;
+  stroke-dasharray: 2 3;
+}
+
+.pt .pt-milestone text {
+  fill: var(--color-ink-light);
+  font-size: 9px;
+  font-style: italic;
+}
+
+.pt-share {
+  pointer-events: none;
+}
+
+.pt-bars {
+  transition: opacity 0.15s;
+}
+
+.pt-dim .pt-bars {
+  opacity: 0.3;
+}
+
+.pt-grid {
+  stroke: var(--pt-grid);
+}
+
+.pt-baseline {
+  stroke: var(--color-border);
+}
+
+.pt-row {
+  transition: opacity 0.15s;
+}
+
+/* Hovering a row brings it forward without hiding the rest. */
+.pt-dim .pt-row:not(.pt-hot) {
+  opacity: 0.55;
+}
+
+.pt-hot .pt-name {
+  font-weight: 650;
+}
+
+.pt .pt-hot .pt-band-name {
+  fill: var(--color-ink);
+}
+
+.pt-tip {
+  /* Fixed to the viewport so the chart's scroll box can't clip it. */
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  max-width: 300px;
+  padding: 0.45rem 0.65rem;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+
+.pt-tip table {
+  border-collapse: collapse;
+  margin: 0.15rem 0;
+}
+
+.pt-tip td {
+  padding: 0 0.6rem 0 0;
+  border: 0;
+}
+
+.pt-tip .pt-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-muted-text,
+.pt-asof {
+  color: var(--color-ink-light);
+}
+
+.pt-asof {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-xs);
+}

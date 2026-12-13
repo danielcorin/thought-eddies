@@ -1,0 +1,52 @@
+---
+import Navigation from '@components/layout/Navigation.astro';
+import Layout from '@layouts/Layout.astro';
+import ProjectTimeline, {
+  type TimelineData,
+  type TimelineMilestone,
+} from '@components/ProjectTimeline';
+import timeline from '../../data/project-timeline.json';
+import '@styles/project-timeline.css';
+
+// Written by `mise run project-timeline` (scripts/sync_project_timeline.py).
+const data = timeline as unknown as TimelineData;
+const since = data.projects
+  .reduce((y, p) => (p.first < y ? p.first : y), data.asOf)
+  .slice(0, 4);
+
+// Release dates of AI coding tools and models, drawn as labeled lines across
+// the chart. Models are ones that line up with changes in the chart.
+const milestones: TimelineMilestone[] = [
+  { date: '2022-11-30', label: 'ChatGPT' },
+  { date: '2023-03-01', label: 'Cursor' }, // March 2023; no exact day published
+  { date: '2024-06-20', label: 'Claude 3.5 Sonnet' },
+  { date: '2024-11-13', label: 'Windsurf' },
+  { date: '2025-02-24', label: 'Claude Code' },
+  { date: '2025-04-16', label: 'Codex CLI' },
+  { date: '2025-11-24', label: 'Opus 4.5' },
+  { date: '2025-12-11', label: 'GPT-5.2' },
+  { date: '2026-02-05', label: 'Opus 4.6' },
+  { date: '2026-09-22', label: 'Opus 5.5' },
+];
+---
+
+<Layout
+  title="Projects"
+  description={`My software projects since ${since}, with commits and lines added each week.`}
+  ogImage="/projects/og.png"
+  pageType="projects"
+  markdownUrl="/projects.md"
+>
+  <Navigation selected="projects" />
+  <div class="project-timeline-page">
+    <header class="project-timeline-header">
+      <h1 class="page-title">Projects</h1>
+      <p>
+        My software projects since {since}. Projects with a public repository or
+        a write-up are named; the rest are grouped by category.
+      </p>
+    </header>
+
+    <ProjectTimeline client:load data={data} milestones={milestones} />
+  </div>
+</Layout>
