@@ -129,6 +129,22 @@ const HOVER_COMMIT_DELAY_MS = 45;
 const HOVER_CLEAR_DELAY_MS = 90;
 const PINNED_CARD_OFFSET = 12;
 const PINNED_CARD_MARGIN = 12;
+// Daily logs are most of the map; they sit back so longer pieces read first.
+const BACKGROUND_TYPES = new Set(['logs']);
+const BACKGROUND_OPACITY = 0.4;
+// What everything else fades to while something is highlighted.
+const HIGHLIGHT_FADE = 0.35;
+const EDGE_OPACITY = 0.08;
+const TOPIC_LABEL_FONT = '600 12px system-ui, -apple-system, sans-serif';
+const TOPIC_LABEL_HEIGHT = 16;
+
+type LabelRect = {
+  topicIdx: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
 
 const TYPE_COLORS: Record<string, string> = {
   posts: '#3b6fb5',
@@ -317,16 +333,96 @@ function drawTopic(
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 2;
   ctx.stroke();
+  // The topic's name is drawn with the other topic labels, in screen space.
+}
 
-  ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+// Topic names on the map itself, at a fixed size whatever the zoom. A label
+// that would overlap one already placed tries a row above or below, then is
+// skipped; the active topic is placed first so it always shows.
+function drawTopicLabels({
+  ctx,
+  topics,
+  activeTopicIdx,
+  faded,
+  theme,
+  transform,
+  xScale,
+  yScale,
+  width,
+  height,
+}: {
+  ctx: CanvasRenderingContext2D;
+  topics: Topic[];
+  activeTopicIdx: number | null;
+  faded: boolean;
+  theme: ThemeColors;
+  transform: ViewTransform;
+  xScale: (value: number) => number;
+  yScale: (value: number) => number;
+  width: number;
+  height: number;
+}): LabelRect[] {
+  const placed: LabelRect[] = [];
+  const order = topics.map((_, i) => i);
+  if (activeTopicIdx != null) {
+    order.splice(order.indexOf(activeTopicIdx), 1);
+    order.unshift(activeTopicIdx);
+  }
+  ctx.font = TOPIC_LABEL_FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = theme.bg;
-  ctx.lineWidth = 4;
-  ctx.strokeText(topic.label, x, y - 22);
-  ctx.fillStyle = theme.ink;
-  ctx.fillText(topic.label, x, y - 22);
+  const overlaps = (r: LabelRect) =>
+    placed.some(
+      (p) =>
+        r.x < p.x + p.w + 6 &&
+        p.x < r.x + r.w + 6 &&
+        r.y < p.y + p.h &&
+        p.y < r.y + r.h
+    );
+
+  for (const topicIdx of order) {
+    const topic = topics[topicIdx];
+    const cx = transform.x + xScale(topic.x) * transform.k;
+    const cy = transform.y + yScale(topic.y) * transform.k;
+    const w = ctx.measureText(topic.label).width + 8;
+    const active = topicIdx === activeTopicIdx;
+    let rect: LabelRect | null = null;
+    for (const dy of active
+      ? [-22]
+      : [0, -TOPIC_LABEL_HEIGHT, TOPIC_LABEL_HEIGHT]) {
+      const candidate = {
+        topicIdx,
+        x: cx - w / 2,
+        y: cy + dy - TOPIC_LABEL_HEIGHT / 2,
+        w,
+        h: TOPIC_LABEL_HEIGHT,
+      };
+      if (active || !overlaps(candidate)) {
+        rect = candidate;
+        break;
+      }
+    }
+    if (!rect) continue;
+    if (
+      rect.x + rect.w < 0 ||
+      rect.x > width ||
+      rect.y + rect.h < 0 ||
+      rect.y > height
+    )
+      continue;
+    placed.push(rect);
+    const tx = rect.x + rect.w / 2;
+    const ty = rect.y + rect.h / 2;
+    ctx.globalAlpha = active ? 1 : faded ? 0.45 : 0.9;
+    ctx.strokeStyle = theme.bg;
+    ctx.lineWidth = 4;
+    ctx.strokeText(topic.label, tx, ty);
+    ctx.fillStyle = active ? theme.ink : theme.inkLight;
+    ctx.fillText(topic.label, tx, ty);
+  }
+  ctx.globalAlpha = 1;
+  return placed;
 }
 
 function drawMap({
@@ -342,6 +438,8 @@ function drawMap({
   xScale,
   yScale,
   nodeOpacityById,
+  topics,
+  topicIdx,
 }: {
   canvas: HTMLCanvasElement;
   width: number;
@@ -355,13 +453,17 @@ function drawMap({
   xScale: (value: number) => number;
   yScale: (value: number) => number;
   nodeOpacityById: Map<number, number> | null;
-}) {
+  topics: Topic[];
+  topicIdx: number | null;
+}): LabelRect[] {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return [];
 
   const dpr = resizeCanvas(canvas, width, height);
   const theme = getThemeColors();
-  const baseOpacity = highlightState.hasHighlight ? 0.18 : 1;
+  const baseOpacity = highlightState.hasHighlight ? HIGHLIGHT_FADE : 1;
+  const typeOpacity = (node: RenderNode) =>
+    BACKGROUND_TYPES.has(node.type) ? BACKGROUND_OPACITY : 0.9;
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -377,14 +479,18 @@ function drawMap({
     ctx.moveTo(a.cx, a.cy);
     ctx.lineTo(b.cx, b.cy);
   }
-  ctx.globalAlpha = 0.18 * baseOpacity;
+  ctx.globalAlpha = EDGE_OPACITY * baseOpacity;
   ctx.strokeStyle = theme.inkLight;
   ctx.lineWidth = 0.4;
   ctx.stroke();
 
-  for (const node of visibleNodes) {
-    const mult = nodeOpacityById?.get(node.idx) ?? 1;
-    drawNode(ctx, node, 0.9 * baseOpacity * mult, null);
+  // Background types first, so longer pieces sit on top of them.
+  for (const background of [true, false]) {
+    for (const node of visibleNodes) {
+      if (BACKGROUND_TYPES.has(node.type) !== background) continue;
+      const mult = nodeOpacityById?.get(node.idx) ?? 1;
+      drawNode(ctx, node, typeOpacity(node) * baseOpacity * mult, null);
+    }
   }
 
   if (highlightState.topic && highlightState.topicEdges.length > 0) {
@@ -448,7 +554,21 @@ function drawMap({
   }
 
   ctx.restore();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const labelRects = drawTopicLabels({
+    ctx,
+    topics,
+    activeTopicIdx: topicIdx,
+    faded: highlightState.hasHighlight,
+    theme,
+    transform,
+    xScale,
+    yScale,
+    width,
+    height,
+  });
   ctx.globalAlpha = 1;
+  return labelRects;
 }
 
 function findNodeAt({
@@ -521,6 +641,8 @@ function MapInner({ width, height, data }: InnerProps) {
     y: number;
   } | null>(null);
   const [topicIdx, setTopicIdx] = useState<number | null>(null);
+  const labelRectsRef = useRef<LabelRect[]>([]);
+  const [overLabel, setOverLabel] = useState(false);
   const [explorePanel, setExplorePanel] = useState<
     'search' | 'topics' | 'filters' | null
   >(null);
@@ -796,7 +918,9 @@ function MapInner({ width, height, data }: InnerProps) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    drawMap({
+    labelRectsRef.current = drawMap({
+      topics,
+      topicIdx,
       canvas,
       width,
       height,
@@ -812,6 +936,8 @@ function MapInner({ width, height, data }: InnerProps) {
     });
     setZoomPercent(Math.round(transformRef.current.k * 100));
   }, [
+    topics,
+    topicIdx,
     height,
     highlightState,
     nodes,
@@ -976,6 +1102,16 @@ function MapInner({ width, height, data }: InnerProps) {
     setTopicIdx(null);
   }, []);
 
+  const labelAt = (clientX: number, clientY: number, rect: DOMRect) => {
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    return (
+      labelRectsRef.current.find(
+        (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
+      ) ?? null
+    );
+  };
+
   const clearHighlight = useCallback(() => {
     setSelectedIdx(null);
     setSelectedAt(null);
@@ -1042,6 +1178,19 @@ function MapInner({ width, height, data }: InnerProps) {
       });
 
       if (timelineActive) setPlaying(false);
+
+      // A topic name on the map toggles that topic. Labels are drawn over the
+      // dots, so they take the click.
+      const label = labelAt(clientX, clientY, rect);
+      if (label) {
+        setSelectedIdx(null);
+        setSelectedAt(null);
+        setSelectedCardPosition(null);
+        setTopicIdx((current) =>
+          current === label.topicIdx ? null : label.topicIdx
+        );
+        return;
+      }
 
       if (hit) {
         setSelectedIdx(hit.idx);
@@ -1184,6 +1333,13 @@ function MapInner({ width, height, data }: InnerProps) {
 
       if (pointers.size === 0) {
         updateHover(event.clientX, event.clientY);
+        const over =
+          labelAt(
+            event.clientX,
+            event.clientY,
+            event.currentTarget.getBoundingClientRect()
+          ) != null;
+        setOverLabel((current) => (current === over ? current : over));
       }
     },
     [clearHover, scheduleDraw, updateHover]
@@ -1847,7 +2003,7 @@ function MapInner({ width, height, data }: InnerProps) {
           height,
           cursor: isDragging
             ? 'grabbing'
-            : hoverIdx != null
+            : hoverIdx != null || overLabel
               ? 'pointer'
               : 'grab',
         }}
@@ -2196,18 +2352,47 @@ function MapInner({ width, height, data }: InnerProps) {
               </>
             )}
           </p>
-          <div className="map-color-legend" aria-label="Content type colors">
-            {presentTypes
-              .filter((type) => !hiddenTypes.has(type))
-              .map((type) => (
-                <span key={type}>
+          {/* The legend works the same type filter as the Filters menu:
+              clicking a type shows only that type; clicking it again shows
+              them all. Types the filter hides stay listed, dimmed. */}
+          <div
+            className="map-color-legend"
+            role="group"
+            aria-label="Show only one content type"
+          >
+            {presentTypes.map((type) => {
+              const shown = !hiddenTypes.has(type);
+              const solo =
+                shown &&
+                presentTypes.every((t) => t === type || hiddenTypes.has(t));
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={solo}
+                  className={shown ? undefined : 'is-muted'}
+                  onClick={() => {
+                    setPlaying(false);
+                    setHiddenTypes(
+                      solo
+                        ? new Set()
+                        : new Set(presentTypes.filter((t) => t !== type))
+                    );
+                  }}
+                >
                   <i
-                    style={{ background: TYPE_COLORS[type] }}
+                    style={{
+                      background: TYPE_COLORS[type],
+                      opacity: BACKGROUND_TYPES.has(type)
+                        ? BACKGROUND_OPACITY + 0.15
+                        : 1,
+                    }}
                     aria-hidden="true"
                   />
                   {TYPE_LABELS[type]}
-                </span>
-              ))}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -2345,28 +2530,8 @@ export default function LatentMap() {
   return (
     <div className="latent-map">
       <header className="map-intro">
-        <div>
-          <h1>Map of ideas</h1>
-          <p>
-            Each dot is an entry. Lines connect similar writing; larger dots are
-            longer pieces.
-          </p>
-        </div>
-        <div className="map-intro-meta">
-          <span>
-            {points.length.toLocaleString('en-US')} entries ·{' '}
-            {data.topics?.length ?? 0} topics
-          </span>
-          <span>
-            Mapped{' '}
-            {new Date(data.generatedAt).toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-              timeZone: 'UTC',
-            })}
-          </span>
-        </div>
+        <h1 className="page-title">Map of ideas</h1>
+        <p>My writing, placed by similarity. Larger dots are longer pieces.</p>
       </header>
       <div className="map-stage">
         <ParentSize debounceTime={50}>
@@ -2378,7 +2543,14 @@ export default function LatentMap() {
         </ParentSize>
       </div>
       <p className="map-gesture-help" id="map-gesture-help">
-        Drag to move · Scroll or pinch to zoom · Select a dot to read
+        As of{' '}
+        {new Date(data.generatedAt).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })}{' '}
+        · Drag to move · Scroll or pinch to zoom · Select a dot to read
         <span> · Keyboard: + / − to zoom, 0 to reset</span>
       </p>
     </div>
