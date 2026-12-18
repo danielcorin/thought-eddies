@@ -3261,8 +3261,8 @@
       "target": "https://lucumr.pocoo.org/2026/9/12/pdoom/"
     },
     "https://www.danielcorin.com/links/2026/09/scoop-top-ai-companies-probing-tens-of-thousands-of-security-incidents/": {
-      "attempts": 2,
-      "checkedAt": "2026-12-18T01:57:04.796861Z",
+      "attempts": 3,
+      "checkedAt": "2026-12-18T09:00:07.880843Z",
       "detail": "GET https://www.axios.com/2026/09/26/openai-anthropic-thousands-ai-security-incidents returned HTTP 403",
       "status": "failed",
       "target": "https://www.axios.com/2026/09/26/openai-anthropic-thousands-ai-security-incidents"
@@ -3405,10 +3405,45 @@
       "status": "no-endpoint",
       "target": "https://geohot.github.io/blog/jekyll/update/2026/11/30/ai-is-smarter-than-me.html"
     },
+    "https://www.danielcorin.com/links/2026/12/attention-really-is-all-you-need-nick-alexander/": {
+      "checkedAt": "2026-12-18T09:00:06.017606Z",
+      "status": "no-endpoint",
+      "target": "https://nickalexander.org/attention-really-is-all-you-need.html"
+    },
+    "https://www.danielcorin.com/links/2026/12/github-sponsors-took-a-1-000-fee-on-a-1-000-donation/": {
+      "checkedAt": "2026-12-18T09:00:06.210945Z",
+      "status": "no-endpoint",
+      "target": "https://hyperknot.com/blog/github-sponsors-fee-bug/"
+    },
+    "https://www.danielcorin.com/links/2026/12/how-i-got-hacked-and-now-treat-local-security-with-more-care-tech-blog-about-the/": {
+      "checkedAt": "2026-12-18T09:00:05.715712Z",
+      "status": "no-endpoint",
+      "target": "https://mrlokans.work/posts/towards-a-more-secure-local-environment/"
+    },
+    "https://www.danielcorin.com/links/2026/12/john-carmack-on-x-i-am-also-genuinely-curious-about-the-anti-ai-motivations-peop/": {
+      "checkedAt": "2026-12-18T09:00:07.007314Z",
+      "status": "no-endpoint",
+      "target": "https://x.com/ID_AA_Carmack/status/2130364067005251907"
+    },
+    "https://www.danielcorin.com/links/2026/12/kenton-varda-on-x-early-2025-me-sonnet-3-7-why-does-the-android-baby-monitor-app/": {
+      "checkedAt": "2026-12-18T09:00:07.756918Z",
+      "status": "no-endpoint",
+      "target": "https://x.com/KentonVarda/status/2127980286612746354"
+    },
     "https://www.danielcorin.com/links/2026/12/the-moat-is-sinking-bens-notes/": {
       "checkedAt": "2026-12-18T01:57:02.367786Z",
       "status": "no-endpoint",
       "target": "https://sharamp.com/personal/moat/"
+    },
+    "https://www.danielcorin.com/links/2026/12/they-are-vibecoding-in-the-field-fig-blue/": {
+      "checkedAt": "2026-12-18T09:00:07.276084Z",
+      "status": "no-endpoint",
+      "target": "https://fig.blue/posts/they-are-vibecoding-in-the-field/"
+    },
+    "https://www.danielcorin.com/links/2026/12/xkcd-internet-friends/": {
+      "checkedAt": "2026-12-18T09:00:05.490091Z",
+      "status": "no-endpoint",
+      "target": "https://xkcd.com/3338/"
     }
   },
   "sendAfter": "2026-07-21T13:54:31Z",
