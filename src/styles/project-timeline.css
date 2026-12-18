@@ -66,6 +66,19 @@ body:has(.project-timeline-page) main {
   padding: 0.15rem 0.4rem;
 }
 
+.pt-zoom-hint {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Drag-to-zoom needs a mouse or pen; touch scrolls the chart instead. */
+@media (hover: none) {
+  .pt-zoom-hint {
+    display: none;
+  }
+}
+
 .pt-segmented {
   display: inline-flex;
   border: 1px solid var(--color-border);
@@ -132,6 +145,7 @@ body:has(.project-timeline-page) main {
 .pt svg {
   display: block;
   overflow: visible;
+  user-select: none;
 }
 
 .pt svg text {
@@ -190,6 +204,14 @@ body:has(.project-timeline-page) main {
 .pt-column {
   fill: var(--color-ink);
   fill-opacity: 0.07;
+  pointer-events: none;
+}
+
+.pt-brush {
+  fill: var(--color-ink);
+  fill-opacity: 0.1;
+  stroke: var(--color-ink-light);
+  stroke-opacity: 0.5;
   pointer-events: none;
 }
 

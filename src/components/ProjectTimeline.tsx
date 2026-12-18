@@ -13,6 +13,7 @@ import {
   scaleSqrt,
   scaleUtc,
   utcMonth,
+  utcWeek,
   utcYear,
 } from 'd3';
 
@@ -88,6 +89,8 @@ const ROW = 14;
 const BAND = 24;
 const STRIP = 30;
 const MAX_TIP_ROWS = 8;
+const MIN_ZOOM_WEEKS = 4;
+const DRAG_THRESHOLD = 4; // px; a shorter press is a click, which resets the zoom
 const MARGINS = {
   wide: { left: 150, right: 136, top: 16 },
   narrow: { left: 104, right: 112, top: 16 },
@@ -109,6 +112,11 @@ const monthFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   timeZone: 'UTC',
 });
+const dayFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 const fmt = (d: Date) => dateFormat.format(d);
 const lines = (v: number) =>
   v >= 1000 ? compact.format(v).toLowerCase() : String(v);
@@ -128,6 +136,9 @@ export default function ProjectTimeline({
   const [range, setRange] = useState<Range>('all');
   const [sort, setSort] = useState<Sort>('first');
   const [hover, setHover] = useState<Hover | null>(null);
+  // Dragging across the chart zooms to that span of weeks; a click resets it.
+  const [zoom, setZoom] = useState<[Date, Date] | null>(null);
+  const [drag, setDrag] = useState<{ x0: number; x1: number } | null>(null);
 
   useEffect(() => {
     const el = wrap.current;
@@ -163,24 +174,23 @@ export default function ProjectTimeline({
     [projects, milestones, asOf]
   );
 
-  const start =
-    range === 'all'
+  const start = zoom
+    ? zoom[0]
+    : range === 'all'
       ? utcMonth.floor(earliest)
       : utcMonth.floor(
           new Date(asOf.getTime() - (range === '2y' ? 730 : 365) * DAY)
         );
+  const end = zoom ? zoom[1] : utcMonth.ceil(new Date(asOf.getTime() + DAY));
 
   const W = Math.max(width, NARROW);
   const MARGIN = width < NARROW ? MARGINS.narrow : MARGINS.wide;
-  const x = scaleUtc(
-    [start, utcMonth.ceil(new Date(asOf.getTime() + DAY))],
-    [MARGIN.left, W - MARGIN.right]
-  );
+  const x = scaleUtc([start, end], [MARGIN.left, W - MARGIN.right]);
   // Labels that would overlap move down a lane.
   const laneEnds: number[] = [];
   const visibleMilestones = milestones
     .map((m) => ({ ...m, d: parse(m.date) }))
-    .filter((m) => m.d >= start && m.d <= asOf)
+    .filter((m) => m.d >= start && m.d <= asOf && m.d < end)
     .sort((a, b) => +a.d - +b.d)
     .map((m) => {
       const left = x(m.d);
@@ -198,7 +208,7 @@ export default function ProjectTimeline({
   const rowsTop = s2 + STRIP + 22;
 
   const { rows, bandsTop, H } = useMemo(() => {
-    const visible = projects.filter((p) => p.l >= start);
+    const visible = projects.filter((p) => p.l >= start && p.f < end);
     const named = visible.filter((p) => p.name);
     const order: Record<
       Sort,
@@ -264,7 +274,7 @@ export default function ProjectTimeline({
       y += BAND;
     });
     return { rows, bandsTop, H: y + 8 };
-  }, [projects, sort, +start, rowsTop, data.categories]);
+  }, [projects, sort, +start, +end, rowsTop, data.categories]);
 
   const scales = useMemo(() => {
     const projectWeeks = rows
@@ -291,17 +301,32 @@ export default function ProjectTimeline({
     };
   }, [rows]);
 
-  const firstWeek = Math.floor((+start - +epoch) / (7 * DAY));
-  const lastWeek = Math.max(
-    0,
-    ...projects.flatMap((p) => p.weeks.map((w) => w[0]))
+  const weekOf = (d: Date) => Math.floor((+d - +epoch) / (7 * DAY));
+  const firstWeek = weekOf(start);
+  const lastWeek = Math.min(
+    Math.max(0, ...projects.flatMap((p) => p.weeks.map((w) => w[0]))),
+    Math.ceil((+end - +epoch) / (7 * DAY)) - 1
   );
+  // A zoom is snapped to whole weeks, so its first week starts at the left edge.
+  const weekFloor = zoom ? firstWeek : firstWeek - 1;
   const weekX = (w: number) => x(weekDate(w));
   const barWidth = Math.max(1, weekX(1) - weekX(0) - 0.6);
-  const ticks =
-    range === 'all'
-      ? x.ticks(utcYear.every(1)!)
-      : x.ticks(utcMonth.every(range === '1y' ? 1 : 3)!);
+  const spanDays = (+end - +start) / DAY;
+  const ticks = x.ticks(
+    spanDays > 3 * 365
+      ? utcYear.every(1)!
+      : spanDays > 540
+        ? utcMonth.every(3)!
+        : spanDays > 150
+          ? utcMonth.every(1)!
+          : utcWeek.every(spanDays > 60 ? 2 : 1)!
+  );
+  const tickLabel = (t: Date) =>
+    t.getUTCMonth() === 0 && t.getUTCDate() === 1
+      ? String(t.getUTCFullYear())
+      : t.getUTCDate() === 1
+        ? monthFormat.format(t)
+        : dayFormat.format(t);
 
   // Weekly totals by category for the two strips.
   const totals = useMemo(() => {
@@ -327,10 +352,43 @@ export default function ProjectTimeline({
     return weeks;
   }, [projects, firstWeek, lastWeek, data.categories]);
 
+  const svgX = (clientX: number, svg: SVGSVGElement) =>
+    clientX - svg.getBoundingClientRect().left;
   const weekAt = (clientX: number, svg: SVGSVGElement) => {
-    const px = clientX - svg.getBoundingClientRect().left;
-    const w = Math.floor((+x.invert(px) - +epoch) / (7 * DAY));
+    const w = weekOf(x.invert(svgX(clientX, svg)));
     return Math.min(lastWeek, Math.max(Math.max(0, firstWeek), w));
+  };
+  const plotX = (px: number) =>
+    Math.min(W - MARGIN.right, Math.max(MARGIN.left, px));
+
+  // Mouse and pen only: a finger keeps scrolling the chart sideways on phones.
+  const onDragStart = (e: PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    if ((e.target as Element).closest('a')) return; // project names stay links
+    e.preventDefault(); // no text selection while dragging
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const px = plotX(svgX(e.clientX, e.currentTarget));
+    setDrag({ x0: px, x1: px });
+    setHover(null);
+  };
+  const onDragMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (!drag) return;
+    setDrag({ ...drag, x1: plotX(svgX(e.clientX, e.currentTarget)) });
+  };
+  const onDragEnd = () => {
+    if (!drag) return;
+    setDrag(null);
+    if (Math.abs(drag.x1 - drag.x0) < DRAG_THRESHOLD) {
+      setZoom(null);
+      return;
+    }
+    let a = weekOf(x.invert(Math.min(drag.x0, drag.x1)));
+    let b = weekOf(x.invert(Math.max(drag.x0, drag.x1))) + 1;
+    if (b - a < MIN_ZOOM_WEEKS) {
+      a = Math.round((a + b - MIN_ZOOM_WEEKS) / 2);
+      b = a + MIN_ZOOM_WEEKS;
+    }
+    setZoom([weekDate(a), weekDate(b)]);
   };
   // The tooltip is fixed to the viewport, outside the scrolling chart, so it is never clipped.
   const onWeek = (e: PointerEvent<SVGElement>) =>
@@ -450,7 +508,10 @@ export default function ProjectTimeline({
               key={key}
               type="button"
               aria-pressed={range === key}
-              onClick={() => setRange(key)}
+              onClick={() => {
+                setRange(key);
+                setZoom(null);
+              }}
             >
               {label}
             </button>
@@ -469,6 +530,11 @@ export default function ProjectTimeline({
             ))}
           </select>
         </label>
+        <span className="pt-zoom-hint">
+          {zoom
+            ? `${fmt(zoom[0])} – ${fmt(new Date(+zoom[1] - DAY))} · Click to reset`
+            : 'Drag across the chart to zoom'}
+        </span>
       </div>
       <ul className="pt-legend">
         {data.categories.map((c, i) => (
@@ -500,6 +566,10 @@ export default function ProjectTimeline({
           role="img"
           aria-label="Project timeline"
           onPointerLeave={() => setHover(null)}
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={() => setDrag(null)}
         >
           {rows.map((r, i) =>
             r.kind === 'project' && i % 2 ? (
@@ -524,15 +594,15 @@ export default function ProjectTimeline({
               />
               <text
                 className={
-                  t.getUTCMonth() === 0 ? 'pt-tick pt-tick-year' : 'pt-tick'
+                  t.getUTCMonth() === 0 && t.getUTCDate() === 1
+                    ? 'pt-tick pt-tick-year'
+                    : 'pt-tick'
                 }
                 x={x(t)}
                 y={MARGIN.top}
                 textAnchor="middle"
               >
-                {range === 'all' || t.getUTCMonth() === 0
-                  ? t.getUTCFullYear()
-                  : monthFormat.format(t)}
+                {tickLabel(t)}
               </text>
             </g>
           ))}
@@ -552,7 +622,7 @@ export default function ProjectTimeline({
               </text>
             </g>
           ))}
-          {hoverWeek !== undefined && (
+          {hoverWeek !== undefined && !drag && (
             <rect
               className="pt-column"
               x={weekX(hoverWeek) - 1}
@@ -587,9 +657,9 @@ export default function ProjectTimeline({
 
           {rows.map((r, i) => {
             const sx = Math.max(x(r.f), MARGIN.left);
-            const ex = Math.max(x(r.l), sx + 1);
+            const ex = Math.max(Math.min(x(r.l), W - MARGIN.right), sx + 1);
             const visibleWeeks = [...r.byWeek.values()].filter(
-              (k) => k[0] >= firstWeek - 1
+              (k) => k[0] >= weekFloor && k[0] <= lastWeek
             );
             const label =
               r.kind === 'band' ? data.categories[r.category] : r.name;
@@ -686,6 +756,15 @@ export default function ProjectTimeline({
               </g>
             );
           })}
+          {drag && (
+            <rect
+              className="pt-brush"
+              x={Math.min(drag.x0, drag.x1)}
+              width={Math.abs(drag.x1 - drag.x0)}
+              y={s1 - 4}
+              height={H - s1 + 4}
+            />
+          )}
         </svg>
       </div>
       {hover && (
