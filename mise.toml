@@ -102,8 +102,20 @@ git push
 ' project-timeline'''
 
 [tasks.links]
-description = "Sync the Links app's publishing collection (Way Enough) to link posts"
-run = "python3 scripts/sync_links.py"
+description = "Sync the Links app's publishing collection (Way Enough) to link posts, then commit and push them (--dry-run to preview)"
+run = '''
+bash -c '
+set -e
+python3 scripts/sync_links.py "$@"
+case " $* " in *" --dry-run "*) exit 0 ;; esac
+git add src/content/links
+if git diff --cached --quiet -- src/content/links; then
+  echo "No new link changes to commit"
+  exit 0
+fi
+git commit -m "Links" -- src/content/links
+git push
+' links'''
 
 [tasks.link-webmentions]
 description = "Discover or send Webmentions for link posts (dry-run by default)"
