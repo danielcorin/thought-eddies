@@ -166,5 +166,58 @@ class SendingTests(unittest.TestCase):
         sleep.assert_called_once_with(1.5)
 
 
+class FailureLimitTests(unittest.TestCase):
+    post = sender.LinkPost(
+        None, "https://site.example/links/a/", "https://target.example/a", None
+    )
+
+    def fail_once(self, state):
+        with patch.object(
+            sender,
+            "discover_endpoint",
+            side_effect=sender.WebmentionError("HTTP 403"),
+        ):
+            return sender.process_posts(
+                [self.post], state, send=True, retry=False, timeout=15, send_delay=0
+            )
+
+    def test_failures_count_up_then_stop_being_retried(self):
+        state = {"mentions": {}}
+        for attempt in range(1, sender.MAX_FAILED_ATTEMPTS + 1):
+            counts, _ = self.fail_once(state)
+            self.assertEqual(counts["failed"], 1)
+            self.assertEqual(
+                state["mentions"][self.post.source]["attempts"], attempt
+            )
+
+        counts, changed = self.fail_once(state)
+        self.assertEqual(counts["failed"], 0)
+        self.assertEqual(counts["skipped"], 1)
+        self.assertFalse(changed)
+
+    def test_legacy_failure_without_attempts_counts_as_one(self):
+        state = {
+            "mentions": {
+                self.post.source: {"target": self.post.target, "status": "failed"}
+            }
+        }
+        self.fail_once(state)
+        self.assertEqual(state["mentions"][self.post.source]["attempts"], 2)
+
+    def test_changed_target_resets_attempts(self):
+        state = {
+            "mentions": {
+                self.post.source: {
+                    "target": "https://target.example/old",
+                    "status": "failed",
+                    "attempts": sender.MAX_FAILED_ATTEMPTS,
+                }
+            }
+        }
+        counts, _ = self.fail_once(state)
+        self.assertEqual(counts["failed"], 1)
+        self.assertEqual(state["mentions"][self.post.source]["attempts"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

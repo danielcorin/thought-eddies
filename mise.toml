@@ -120,3 +120,18 @@ git push
 [tasks.link-webmentions]
 description = "Discover or send Webmentions for link posts (dry-run by default)"
 run = "python3 scripts/send_link_webmentions.py"
+
+[tasks.send-link-webmentions]
+description = "Send Webmentions for new link posts, then commit and push the send ledger (for the nightly job; a target that keeps failing stops after 3 tries)"
+run = '''
+bash -c '
+set -e
+python3 scripts/send_link_webmentions.py --send --allow-failed-targets "$@"
+git add scripts/link_webmentions_state.json
+if git diff --cached --quiet -- scripts/link_webmentions_state.json; then
+  echo "No Webmention state changes to commit"
+  exit 0
+fi
+git commit -m "Webmentions" -- scripts/link_webmentions_state.json
+git push
+' send-link-webmentions'''

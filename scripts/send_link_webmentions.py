@@ -51,6 +51,7 @@ DEFAULT_STATE_FILE = ROOT / "scripts" / "link_webmentions_state.json"
 DEFAULT_SITE_URL = "https://www.danielcorin.com"
 DEFAULT_TIMEOUT = 15.0
 DEFAULT_SEND_DELAY = 1.0
+MAX_FAILED_ATTEMPTS = 3
 MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 MAX_RESPONSE_BYTES = 64 * 1024
 USER_AGENT = "thought-eddies-webmention-sender/1.0 (+https://www.danielcorin.com/)"
@@ -449,6 +450,12 @@ def update_result(
         "status": status,
         "checkedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     }
+    if status == "failed":
+        previous = state["mentions"].get(post.source, {})
+        earlier = 0
+        if previous.get("target") == post.target and previous.get("status") == "failed":
+            earlier = int(previous.get("attempts", 1))
+        result["attempts"] = earlier + 1
     if endpoint:
         result["endpoint"] = endpoint.url
         result["discoveredVia"] = endpoint.discovered_via
@@ -460,11 +467,19 @@ def update_result(
 
 
 def already_processed(state: dict, post: LinkPost) -> bool:
+    """Whether a post is settled: sent, without an endpoint, or failed too often.
+
+    A failure is retried on later runs until it has failed MAX_FAILED_ATTEMPTS
+    times, so an unattended schedule stops hitting a site that keeps refusing.
+    ``--retry`` rechecks all of these.
+    """
     previous = state["mentions"].get(post.source, {})
-    return previous.get("target") == post.target and previous.get("status") in {
-        "sent",
-        "no-endpoint",
-    }
+    if previous.get("target") != post.target:
+        return False
+    status = previous.get("status")
+    if status in {"sent", "no-endpoint"}:
+        return True
+    return status == "failed" and int(previous.get("attempts", 1)) >= MAX_FAILED_ATTEMPTS
 
 
 def print_post_header(index: int, total: int, post: LinkPost) -> None:
@@ -656,7 +671,18 @@ def main() -> int:
     parser.add_argument(
         "--retry",
         action="store_true",
-        help="Recheck items already recorded as sent or lacking an endpoint",
+        help=(
+            "Recheck items already recorded as sent, lacking an endpoint, or "
+            "failed MAX_FAILED_ATTEMPTS times"
+        ),
+    )
+    parser.add_argument(
+        "--allow-failed-targets",
+        action="store_true",
+        help=(
+            "Exit 0 when only individual targets failed (for scheduled runs); "
+            "errors in the run itself still exit 1"
+        ),
     )
     parser.add_argument("--limit", type=int, help="Process at most this many newest links")
     parser.add_argument(
@@ -743,7 +769,9 @@ def main() -> int:
         "\nSummary: "
         + ", ".join(f"{value} {name}" for name, value in counts.items())
     )
-    return 0 if counts["failed"] == 0 else 1
+    if counts["failed"] and not args.allow_failed_targets:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
