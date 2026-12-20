@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS subscribers (
   token TEXT UNIQUE NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  confirmed_at TEXT
+  confirmed_at TEXT,
+  unsubscribed_at TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_subscribers_email ON subscribers(email);

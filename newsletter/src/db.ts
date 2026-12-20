@@ -46,6 +46,13 @@ export async function updateSubscriberStatus(
       )
       .bind(status, token)
       .run();
+  } else if (status === 'unsubscribed') {
+    await db
+      .prepare(
+        "UPDATE subscribers SET status = ?, unsubscribed_at = datetime('now') WHERE token = ?"
+      )
+      .bind(status, token)
+      .run();
   } else {
     await db
       .prepare('UPDATE subscribers SET status = ? WHERE token = ?')
@@ -61,7 +68,7 @@ export async function resetSubscriber(
 ): Promise<void> {
   await db
     .prepare(
-      'UPDATE subscribers SET token = ?, status = ?, confirmed_at = NULL WHERE email = ?'
+      'UPDATE subscribers SET token = ?, status = ?, confirmed_at = NULL, unsubscribed_at = NULL WHERE email = ?'
     )
     .bind(token, 'pending', email)
     .run();

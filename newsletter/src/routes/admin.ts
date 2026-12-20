@@ -20,7 +20,7 @@ export async function handleAdminSubscribers(
 
   if (method === 'GET') {
     const result = await env.DB.prepare(
-      'SELECT id, email, status, created_at, confirmed_at FROM subscribers ORDER BY created_at DESC'
+      'SELECT id, email, status, created_at, confirmed_at, unsubscribed_at FROM subscribers ORDER BY created_at DESC'
     ).all();
     return Response.json({ subscribers: result.results });
   }

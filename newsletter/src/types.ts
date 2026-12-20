@@ -17,6 +17,7 @@ export interface Subscriber {
   status: 'pending' | 'active' | 'unsubscribed';
   created_at: string;
   confirmed_at: string | null;
+  unsubscribed_at: string | null;
 }
 
 export interface SubscribeBody {
