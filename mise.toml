@@ -121,6 +121,10 @@ git push
 description = "Discover or send Webmentions for link posts (dry-run by default)"
 run = "python3 scripts/send_link_webmentions.py"
 
+[tasks.goatcounter-404s]
+description = "Report pages readers hit as 404s in GoatCounter, with likely alias targets (--days N, --check-all, --json)"
+run = "python3 scripts/goatcounter_404s.py"
+
 [tasks.send-link-webmentions]
 description = "Send Webmentions for new link posts, then commit and push the send ledger (for the nightly job; a target that keeps failing stops after 3 tries)"
 run = '''
