@@ -1,0 +1,30 @@
+# Redirects Cloudflare applies before serving assets (Workers static assets).
+# Old or broken URL patterns found in GoatCounter 404s (mise run goatcounter-404s).
+# One-off redirects for a single page belong in that page's `aliases` frontmatter.
+
+# Log days without a leading zero: /logs/2026/11/4 -> /logs/2026/11/04/
+/logs/:year/:month/1 /logs/:year/:month/01/ 301
+/logs/:year/:month/1/ /logs/:year/:month/01/ 301
+/logs/:year/:month/2 /logs/:year/:month/02/ 301
+/logs/:year/:month/2/ /logs/:year/:month/02/ 301
+/logs/:year/:month/3 /logs/:year/:month/03/ 301
+/logs/:year/:month/3/ /logs/:year/:month/03/ 301
+/logs/:year/:month/4 /logs/:year/:month/04/ 301
+/logs/:year/:month/4/ /logs/:year/:month/04/ 301
+/logs/:year/:month/5 /logs/:year/:month/05/ 301
+/logs/:year/:month/5/ /logs/:year/:month/05/ 301
+/logs/:year/:month/6 /logs/:year/:month/06/ 301
+/logs/:year/:month/6/ /logs/:year/:month/06/ 301
+/logs/:year/:month/7 /logs/:year/:month/07/ 301
+/logs/:year/:month/7/ /logs/:year/:month/07/ 301
+/logs/:year/:month/8 /logs/:year/:month/08/ 301
+/logs/:year/:month/8/ /logs/:year/:month/08/ 301
+/logs/:year/:month/9 /logs/:year/:month/09/ 301
+/logs/:year/:month/9/ /logs/:year/:month/09/ 301
+
+# Logs and TILs are no longer paginated
+/logs/page/* /logs/ 301
+/til/page/* /til/ 301
+
+# Search results link tag pages with a stray leading space
+/%20tags/* /tags/:splat 301
