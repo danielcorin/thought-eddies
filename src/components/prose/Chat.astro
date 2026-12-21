@@ -31,9 +31,10 @@ interface Message {
 interface Props {
   messages: Message[];
   model?: string;
+  user?: string;
 }
 
-const { messages, model } = Astro.props;
+const { messages, model, user = 'User' } = Astro.props;
 
 interface ToolCall {
   id: string;
@@ -128,7 +129,7 @@ function formatToolInput(input: Record<string, unknown>): string {
               {message.role === 'user' && (
                 <div class="message user">
                   <div class="message-content">
-                    <div class="user-label">User</div>
+                    <div class="user-label">{user}</div>
                     <div class="bubble user-bubble">
                       <Markdown of={getContent(message.content).text} />
                       {getContent(message.content).images.map((url, index) => (
