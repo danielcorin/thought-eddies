@@ -3415,6 +3415,11 @@
       "status": "no-endpoint",
       "target": "https://nickalexander.org/attention-really-is-all-you-need.html"
     },
+    "https://www.danielcorin.com/links/2026/12/effective-swarm-riding-for-engineers/": {
+      "checkedAt": "2026-12-29T09:00:05.613556Z",
+      "status": "no-endpoint",
+      "target": "https://www.paradigm.xyz/writing/swarms"
+    },
     "https://www.danielcorin.com/links/2026/12/github-sponsors-took-a-1-000-fee-on-a-1-000-donation/": {
       "checkedAt": "2026-12-18T09:00:06.210945Z",
       "status": "no-endpoint",
@@ -3435,10 +3440,20 @@
       "status": "no-endpoint",
       "target": "https://x.com/KentonVarda/status/2127980286612746354"
     },
+    "https://www.danielcorin.com/links/2026/12/loglines-and-the-notational-interface-thesephist-com/": {
+      "checkedAt": "2026-12-29T09:00:06.392629Z",
+      "status": "no-endpoint",
+      "target": "https://thesephist.com/posts/loglines/"
+    },
     "https://www.danielcorin.com/links/2026/12/minoic-intelligence-on-x-we-let-skydive-drive-and-control-one-of-our-machines-it/": {
       "checkedAt": "2026-12-24T09:00:05.591697Z",
       "status": "no-endpoint",
       "target": "https://x.com/MinoicAI/status/2135500955739177026"
+    },
+    "https://www.danielcorin.com/links/2026/12/the-dawn-of-liquid-software/": {
+      "checkedAt": "2026-12-29T09:00:05.834461Z",
+      "status": "no-endpoint",
+      "target": "https://www.paradigm.xyz/writing/liquid-software"
     },
     "https://www.danielcorin.com/links/2026/12/the-moat-is-sinking-bens-notes/": {
       "checkedAt": "2026-12-18T01:57:02.367786Z",
