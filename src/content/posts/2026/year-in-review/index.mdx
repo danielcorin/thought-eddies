@@ -1,0 +1,211 @@
+---
+title: 'Year in Review: 2026'
+createdAt: 2026-12-29T20:30:00-05:00
+updatedAt: 2026-12-29T20:30:00-05:00
+description: 'Starting a business, building almost all of the software I use, and what I want to focus on next year'
+location: 'Brooklyn'
+draft: false
+tags: ['year_review']
+---
+
+It could be me getting older or it could be an artifact of the age we live in, but I feel like I've completely lost my sense of time.
+So much happens in a day, a week, and a month.
+So much happens I often quickly forget what happened until it somehow becomes relevant in a new way.
+
+## I started an independent business
+
+This year, I committed full-time to my AI coaching and consulting practice, [wvlen](https://wvlen.com).
+It's been challenging, but also incredibly rewarding.
+Most people I talked to told me doing it like this, on my own, and needing to sell my own projects was a bad idea. I'm pleased to say I am still unsure if they were right.
+
+Prior to this, I'd worked as a software engineer for ~12 years.
+I was a solid software engineer (by my own account), but I never felt aligned with most software engineers for some reason.
+I started to understand why this was when AI agents got good at writing code.
+I didn't feel a sense of loss now that I no longer wrote code.
+That wasn't the part of the work that interested me.
+
+I like solving problems.
+I like making computers execute the vision that is in my head and getting them to help me do things in the real world.
+I came to understand many software engineers approached the job differently.
+They liked the code puzzles and the elegant solutions.
+I liked getting the computer to do what I wanted it to do.
+
+With AI, the code puzzles are mostly solved, but solving problems with computers remains.
+And now I can tackle ever larger, interesting problems with the help of agents.
+
+Doing this work is the core of my business: I help teach and support others in problem solving like this too.
+It feels like a job that barely exists in traditional companies and, simultaneously, that changes every few months.
+
+It's been fascinating to understand the areas where I am able to add value as I figure out what direction I am going to try and take the business.
+
+## I (almost) only use my own software
+
+With Opus 4.5, 5.5, 5.6 and proximal GPT releases from OpenAI, building personal software is mainly an exercise in describing what you want to an agent.
+At the beginning of this year, I was all in on web and progressive web apps (PWAs).
+I took this approach because it allowed me to work with my personal agents, initially through Matrix chat, using an always-on homelab, to build and deploy software from my phone, whenever I felt the need.
+Web was great because changes were immediately usable from my phone once the agent deployed them.
+And the PWA made the experience feel almost native because I could add the app to my home screen, enable push notifications, and add a reasonable selection of the niceties that native apps have access to.
+
+Eventually, I migrated off of Matrix to Slack, and eventually rolled my own multi-player chat ([threads.space](https://github.com/danielcorin/threads.space)), which I eventually open sourced.
+Threads was invaluable for working on software projects with friends and family.
+Projects like [Pi Roam](https://docs.earendil.com/pi/latest/roam) embody the broader adoption of this "agent with friends" paradigm that I've been running for most of the year.
+It's quite exciting.
+I just retired Threads for my own use this month because my priorities have moved elsewhere and I am experimenting with Pi Roam.
+I'm excited to see how these products mature and turn things like a homelab into fun collaborative spaces.
+
+One of the big drivers for me moving away from Threads and web in general was Opus 5.5's competence in writing native macOS apps.
+Despite the vastly inferior deployment workflow, native apps written in SwiftUI can be cross-platform across macOS and iOS (Apple TV?).
+A responsive PWA could cover some of my wants here, but there's really nothing quite like native for UX and polish in my experience.
+I wanted software that felt good and deeply integrated with my devices, being in the Apple ecosystem.
+The final push was when I figured out I could use iCloud for cross-platform data synchronization.
+Many of the apps I run are purely personal, but to use them when building with web, I had to expose them to the public internet (later I learned about Tailscale, which could have helped, but the pieces had already come together in Apple's ecosystem).
+It's quite magical to have your data everywhere like this, barely needing to touch databases or an auth stack.
+If you use Apple devices, this is the best option I have found from a usability perspective.
+
+All that said, I was now running Xcode builds constantly on my personal Mac (since it was my personal software, my data, etc.).
+This became irritating because I lost the ability to iterate and ship from my phone like I had with Threads.
+I sat in limbo for a little while.
+I iterated on my Mac apps via the `claude` or `codex` CLIs while I was at my machine and would ship builds to my phone over wifi.
+Then I would go off and use my apps and log issues in a task app, which, when I sat down again, I'd have my agents work through and fix.
+That flowed pretty well until November, when, per a recommendation from a friend, I tried out [`cmux`](https://cmux.com/). I kind of liked it at first because it allowed me to push how many agents I ran in parallel, but in the end I hated it, mostly because the UI didn't match how I thought about organizing my work.
+Shortly after, I took the plunge to create my own harness orchestrator, or "agent control plane", as [T3Code](https://t3.codes/) calls it.
+I would say what I built most closely resembles T3Code, though I only learned about it several weeks into building.
+
+This app, `Agents`, was another "this changes everything" moment for me.
+I'd lagged behind on adopting the "remote" pattern that allowed me to control my Mac (if I left it on) via an agent through an app because I had Threads and my homelab.
+But this pattern finally clicked into place for me when I was able to discover it myself.
+
+`Agents` allows me to use any harness and manages my interactions with them across "chats".
+It provides a CLI that it explains to the agent harness in use at the beginning of each session with a call to `agents skill`.
+As the agent works, it interacts with the application exclusively through the CLI, while I use the app.
+There's also an equivalent iOS app that controls the client on the Mac.
+By day 2-3 of this build, it became my daily driver for working with agents.
+First to finish building itself, and then for everything else I do on my machine.
+It's where I start everything, and then, with a bit of iteration, maybe I'll build or move to a more specialized interface.
+It melds together the ability I had with Threads to work remotely with a native-quality application.
+And I can use it to build and deploy itself from the machine it runs on.
+I'm quite happy with it.
+For now.
+
+## Review of last year's review
+
+> - Getting more structured about my process for working with agents and how I teach others to use them
+
+I've done this by necessity.
+Getting started with my business meant explaining to people how I was going to deliver on "AI enablement", "coaching", or "upskilling".
+This meant literally writing down the steps of the process and spending time thinking about that and refining those.
+Interestingly, even with the process written down, it still feels like the special sauce is my own curiosity and software engineering experience -- things I can't just hand over to someone in a few pages or a worksheet.
+The value feels like it comes from my lived experience building software and using AI tools for thousands of hours.
+
+> - Experimenting with personal content curation for myself, using RSS feeds
+
+This one is in progress.
+I am in the process of merging my bookmarks manager and RSS reader into the same interface.
+I think I'll find something interesting pulling this thread.
+Sort of like a personal feed derived from my RSS subscriptions in a nice reader interface.
+
+> - Possibly sharing the game I've been working on
+
+I finished this game but never shared it.
+I learned a lot and enjoyed playing, but it felt more like an exercise in exploration than something I was ready to share.
+I was doing this far before everyone was building their own hyper-realistic, massive, open-world three.js games in the browser with one prompt and having the agent work for 22 hours.
+
+> - Experiment more with local, open source models for coding
+
+Outside of highly sensitive and personal data, I largely code with frontier models.
+That said, [`inkling-2-mini`](https://thinkingmachines.ai/news/inkling-2-mini/) has been quite interesting for doing stuff fully locally with data like this on my laptop.
+
+## Projects
+
+| Year | Projects committed to | New projects | Commits | Lines added |
+| ---- | --------------------- | ------------ | ------- | ----------- |
+| 2023 | 12                    | 10           | 217     | 25,220      |
+| 2024 | 19                    | 13           | 682     | 45,285      |
+| 2025 | 29                    | 25           | 1,025   | 329,379     |
+| 2026 | 98                    | 86           | 8,602   | 2,930,201   |
+
+(From my git history, as of December 29)
+
+An explosion this year.
+
+## Things I aim to focus on more next year
+
+### Writing and writing publicly
+
+I wrote a bit less publicly, especially in the second half of the year, than I would have liked.
+I've been a bit consumed by building all my software.
+I've gotten back into [freewriting](https://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html) and hope this creative practice can help me get back to the blog now and then.
+
+### Growing the business
+
+It's been exciting getting my first few projects and clients in 2026.
+2027 is the year I aim to prove what I am doing can sustain itself.
+
+### Continue tending to my software garden
+
+Here's a selection of icons and screenshots from apps I built this year, mostly for my own comparison next year.
+
+![Icons of 15 Mac apps I built this year: Agents, Links, Tasks, Logs, Agenda, Trips, Cooking, Finances, Summon, Snap, Scrub, Shelf, Comics, Beats, and Casts](images/apps.png)
+
+![Agents, showing a chat about this post beside its draft, the rendered page, my app icons, and the dev server](images/agents.png)
+
+![Agenda, my menu bar calendar, fully expanded and filled with made-up events: columns for the year, month, and week, then the day, the month calendar, and tasks](images/agenda.png)
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+<div>
+
+![Links, my bookmarks and reading queue app, open to an article called Writing as a thinking tool](images/links.png)
+
+</div>
+<div>
+
+![Tasks, my task tracker, with personal data hidden](images/tasks.png)
+
+</div>
+<div>
+
+![Logs, my journal app, showing a heatmap of my 2026 entries in the Thought Eddies journal that feeds the logs on this site](images/logs.png)
+
+</div>
+<div>
+
+![Summon, my app launcher, showing the app or tool on each key of the keyboard](images/summon.png)
+
+</div>
+</div>
+
+## Where does all of this go?
+
+Folks at the leading edge of this "making software" thing are doing things that would be utterly alien to people in 2022.
+
+_We used to write the code_.
+
+_By hand_.
+
+_Ourselves_.
+
+_By thinking and then typing._
+
+I would actually type stuff like:
+
+```python
+def main(*args, **kwargs):
+    print(f"{args}\n{kwargs}")
+```
+
+That is just not how software gets built anymore, and it seems things are becoming less recognizable, more quickly, by the month.
+
+I don't know where this goes.
+I don't know what job I will be doing in 6 months.
+I don't know what jobs will even be.
+
+I read about "swarm riding" this week.
+Maybe on the path from software engineer to swarm rider.
+Maybe I'll be some kind of AI liaison.
+My mental model doesn't have sufficient time to adjust before more change occurs.
+
+At present, my mentality is to attempt to ride the wave and risk being thrown off and/or into something uncomfortable.
+
+Of course, the alternative (for someone who does the type of work I do) seems like drowning.
+Things are exciting and highly uncertain.
+It's crazy, most days.
