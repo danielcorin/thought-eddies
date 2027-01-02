@@ -6,7 +6,7 @@ A Cloudflare Worker (`analytics`) and D1 database that count visits to danielcor
 
 - The inline script in `src/layouts/Layout.astro` posts each visit to `https://www.danielcorin.com/_/page`, a route that belongs to this Worker. It is not on `analytics.danielcorin.com` because EasyPrivacy blocks collectors there. Before changing the path, test it against the current lists with `@ghostery/adblocker`.
 - `src/collect.ts` checks the visit and stores it once per person, page, and UTC day. `src/seen.ts` does that with a hash whose daily salt lives only in KV.
-- `analytics.danielcorin.com/api/*` takes `Authorization: Bearer <API_TOKEN>`; `analytics.danielcorin.com/` is the private page.
+- `analytics.danielcorin.com` isn't attached yet: its route is commented out in `wrangler.jsonc`, so production only collects. `/api/*` there takes `Authorization: Bearer <API_TOKEN>`; `/` is the private page. The token is the Worker secret `API_TOKEN`; on Dan's Mac it is in Keychain, service `llc.wvlen.project.thought-eddies.production`, account `ANALYTICS_API_TOKEN`.
 - Times are stored in UTC and reported by day in New York.
 
 ## Commands

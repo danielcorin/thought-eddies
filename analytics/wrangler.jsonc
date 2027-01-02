@@ -10,19 +10,19 @@
     // filter lists block collectors on an `analytics.` host. This exact path
     // is more specific than the blog's `www.danielcorin.com/*`, so it wins.
     { "pattern": "www.danielcorin.com/_/page", "zone_name": "danielcorin.com" },
-    // The API and the private page. Deploying this creates the DNS record.
-    { "pattern": "analytics.danielcorin.com", "custom_domain": true },
+    // The API and the private page need a hostname of their own. Adding this
+    // line and deploying creates its DNS record, which waits for Dan:
+    // { "pattern": "analytics.danielcorin.com", "custom_domain": true },
   ],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "analytics",
-      // Filled in at launch. Until then a deploy fails, which is intended.
-      "database_id": "SET-AT-LAUNCH",
+      "database_id": "840711ad-ac3e-4429-bfa0-ecad40d9b37d",
       "migrations_dir": "migrations",
     },
   ],
-  "kv_namespaces": [{ "binding": "SALTS", "id": "SET-AT-LAUNCH" }],
+  "kv_namespaces": [{ "binding": "SALTS", "id": "430ef0843e284ac882e1744d399f344c" }],
   "ratelimits": [
     {
       "name": "LIMITER",
