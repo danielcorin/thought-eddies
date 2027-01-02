@@ -31,7 +31,7 @@
   ],
   "vars": {
     // The Access application's audience tag. Empty refuses everyone.
-    "ACCESS_AUD": "",
+    "ACCESS_AUD": "e8fe694077957d8eb2083749c9443b7d3e3a4ef161575b9ecf4c769885c1662e",
   },
   // Just before midnight UTC: clear old hashes and make tomorrow's salt.
   "triggers": { "crons": ["45 23 * * *"] },
