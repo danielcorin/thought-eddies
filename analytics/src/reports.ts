@@ -8,6 +8,8 @@ export interface Range {
   source: Source;
   from: string; // New York days, both included
   to: string;
+  path: string | null; // only this page
+  ref: string | null; // only visits from this referrer
 }
 
 // The two tables answer the same questions through these expressions. Flagged
@@ -31,27 +33,41 @@ const TABLES = {
   },
 } satisfies Record<Source, Record<string, string>>;
 
+/** Runs a report over the rows a range's filters leave. */
 function select<Row>(
   db: D1Database,
   range: Range,
-  query: (t: (typeof TABLES)[Source], where: string) => string,
-  ...more: string[]
+  query: (t: (typeof TABLES)[Source], where: string) => string
 ): Promise<Row[]> {
   const t = TABLES[range.source];
-  const where = `site = ?1 AND ${t.time} >= ?2 AND ${t.time} < ?3`;
+  const values = [
+    range.site,
+    startOfDay(range.from),
+    startOfDay(addDays(range.to, 1)),
+  ];
+  let where = `site = ? AND ${t.time} >= ? AND ${t.time} < ?`;
+  if (range.path !== null) {
+    // Pages end in a slash, but people leave it off.
+    const path = range.path.replace(/\/+$/, '');
+    where += ' AND path IN (?, ?)';
+    values.push(path, `${path}/`);
+  }
+  if (range.ref !== null) {
+    where += ` AND ${t.source} = ?`;
+    values.push(range.ref);
+  }
   return db
     .prepare(query(t, where))
-    .bind(
-      range.site,
-      startOfDay(range.from),
-      startOfDay(addDays(range.to, 1)),
-      ...more
-    )
+    .bind(...values)
     .all<Row>()
     .then((result) => result.results);
 }
 
-interface Counts {
+/** Leaves out missing pages, unless one page was asked for by name. */
+const existing = (range: Range): string =>
+  range.path === null ? 'AND missing = 0' : '';
+
+export interface Counts {
   visits: number;
   flagged: number;
 }
@@ -121,43 +137,47 @@ export const referrers = (db: D1Database, range: Range): Promise<Referrer[]> =>
 
 export type PageCount = Counts & { path: string; title: string };
 
-/** The pages one referrer sent people to. */
-export const referrerPages = (
-  db: D1Database,
-  range: Range,
-  ref: string
-): Promise<PageCount[]> =>
-  select(
-    db,
-    range,
-    (t, where) =>
-      `SELECT path, title, MAX(${t.time}), ${t.visits} AS visits, ${t.flagged} AS flagged
-       FROM ${t.table} WHERE ${where} AND ${t.source} = ?4
-       GROUP BY path ORDER BY visits DESC, flagged DESC, path`,
-    ref
-  ).then((rows) => (rows as PageCount[]).map(pageCount));
-
 /** The most visited pages that exist. */
-export const topPages = (
+export async function topPages(
   db: D1Database,
-  range: Range,
-  limit: number
-): Promise<PageCount[]> =>
-  select(
+  range: Range
+): Promise<PageCount[]> {
+  const rows = await select<PageCount>(
     db,
     range,
     (t, where) =>
       `SELECT path, title, MAX(${t.time}), ${t.visits} AS visits, ${t.flagged} AS flagged
-       FROM ${t.table} WHERE ${where} AND missing = 0
-       GROUP BY path ORDER BY visits DESC, flagged DESC, path LIMIT ${limit}`
-  ).then((rows) => (rows as PageCount[]).map(pageCount));
+       FROM ${t.table} WHERE ${where} ${existing(range)}
+       GROUP BY path ORDER BY visits DESC, flagged DESC, path`
+  );
+  return rows.map(({ path, title, visits, flagged }) => ({
+    path,
+    title,
+    visits,
+    flagged,
+  }));
+}
 
-const pageCount = ({ path, title, visits, flagged }: PageCount): PageCount => ({
-  path,
-  title,
-  visits,
-  flagged,
-});
+export type CountryCount = Counts & { country: string };
+
+/**
+ * Where readers are, as two-letter codes. Null for GoatCounter, whose import
+ * has no countries.
+ */
+export const countries = async (
+  db: D1Database,
+  range: Range
+): Promise<CountryCount[] | null> =>
+  range.source === 'goatcounter'
+    ? null
+    : select<CountryCount>(
+        db,
+        range,
+        (t, where) =>
+          `SELECT COALESCE(country, '') AS country, ${t.visits} AS visits, ${t.flagged} AS flagged
+           FROM ${t.table} WHERE ${where} ${existing(range)}
+           GROUP BY 1 ORDER BY visits DESC, flagged DESC, country`
+      );
 
 export interface MissingPage extends Counts {
   path: string;
@@ -196,32 +216,41 @@ export async function missingPages(
   );
 }
 
-/** Visits to pages that exist, for each day in the range. */
+/** Visits to pages that exist, for each day that had any. */
 export async function visitsByDay(
   db: D1Database,
   range: Range
-): Promise<Map<string, number>> {
-  const rows = await select<{ hour: string; visits: number }>(
+): Promise<Map<string, Counts>> {
+  const rows = await select<Counts & { hour: string }>(
     db,
     range,
     (t, where) =>
-      `SELECT substr(${t.time}, 1, 13) AS hour, ${t.visits} AS visits
-       FROM ${t.table} WHERE ${where} AND missing = 0 GROUP BY hour`
+      `SELECT substr(${t.time}, 1, 13) AS hour, ${t.visits} AS visits, ${t.flagged} AS flagged
+       FROM ${t.table} WHERE ${where} ${existing(range)} GROUP BY hour`
   );
-  const days = new Map<string, number>();
-  for (const { hour, visits } of rows) {
+  const days = new Map<string, Counts>();
+  for (const { hour, visits, flagged } of rows) {
     const day = dayOf(`${hour}:00:00Z`);
-    days.set(day, (days.get(day) ?? 0) + visits);
+    const sum = days.get(day) ?? { visits: 0, flagged: 0 };
+    days.set(day, {
+      visits: sum.visits + visits,
+      flagged: sum.flagged + flagged,
+    });
   }
   return days;
 }
 
-/** The first and last times a source has anything for, or null. */
+/** The first and last New York days a source has anything for. */
+export interface Coverage {
+  first: string;
+  last: string;
+}
+
 export async function coverage(
   db: D1Database,
   site: string,
   source: Source
-): Promise<{ first: string; last: string } | null> {
+): Promise<Coverage | null> {
   const { table, time } = TABLES[source];
   const edge = (order: 'ASC' | 'DESC') =>
     db
@@ -231,5 +260,5 @@ export async function coverage(
       .bind(site)
       .first<string>('time');
   const [first, last] = await Promise.all([edge('ASC'), edge('DESC')]);
-  return first && last ? { first, last } : null;
+  return first && last ? { first: dayOf(first), last: dayOf(last) } : null;
 }

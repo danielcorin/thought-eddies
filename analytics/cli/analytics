@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Visits to danielcorin.com, from the analytics Worker's API.
+
+Examples:
+  analytics summary                            totals for the last 30 days
+  analytics pages --days 90 --limit 20         most visited pages
+  analytics trend --path /til/uv/env-vars/     one page over time
+  analytics referrers --from 2026-11-01 --to 2026-11-30
+  analytics pages --ref news.ycombinator.com   what one site sent people to
+  analytics missing --days 90 --json           addresses that led to a 404
+
+Two counters:
+  visits       this site's own counter, which began 2027-01-02. It also counts
+               visits flagged as automated, and keeps them apart.
+  goatcounter  GoatCounter's history from March 2024 to its last import.
+  Without --source, the one covering more of the range is used, and the output
+  says which. They count differently, so never add or splice them.
+
+Days are New York days, both ends included. Referrer names differ between the
+counters ("google.com", "Google"), so copy them from `analytics referrers`.
+
+The token comes from Keychain. ANALYTICS_URL points at another server.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+URL = os.environ.get("ANALYTICS_URL", "https://analytics.danielcorin.com").rstrip("/")
+KEYCHAIN_SERVICE = "llc.wvlen.project.thought-eddies.production"
+TOKEN = "ANALYTICS_API_TOKEN"
+NAMES = {"visits": "this site's counter", "goatcounter": "GoatCounter"}
+
+COMMANDS = {
+    "summary": "total visits, and the change from the same number of days before",
+    "trend": "visits a day, or a typical day by week for more than 45 days",
+    "pages": "the most visited pages",
+    "referrers": "the sites people came from",
+    "countries": "where readers are (not in GoatCounter's history)",
+    "missing": "addresses that led to the 404 page, and what linked to them",
+    "visits": "every page's visits for each day, as JSON",
+}
+
+
+def token() -> str:
+    if os.environ.get(TOKEN):
+        return os.environ[TOKEN]
+    service = os.environ.get("PROJECT_SECRETS_SERVICE", KEYCHAIN_SERVICE)
+    if not service:
+        sys.exit("analytics: PROJECT_SECRETS_SERVICE must not be empty")
+    found = subprocess.run(
+        ["/usr/bin/security", "find-generic-password", "-s", service, "-a", TOKEN, "-w"],
+        capture_output=True,
+        text=True,
+    )
+    if found.returncode != 0 or not found.stdout.strip():
+        sys.exit(f"analytics: no readable Keychain item {service}/{TOKEN}")
+    return found.stdout.strip()
+
+
+def fetch(command: str, params: dict) -> dict:
+    request = Request(
+        f"{URL}/api/{command}?{urlencode(params)}",
+        headers={"Authorization": f"Bearer {token()}", "User-Agent": "analytics-cli"},
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except HTTPError as error:
+        body = error.read().decode(errors="replace")
+        try:
+            body = json.loads(body)["error"]
+        except (ValueError, KeyError, TypeError):
+            body = body[:200]
+        sys.exit(f"analytics: {body} (HTTP {error.code})")
+    except (URLError, TimeoutError) as error:
+        sys.exit(f"analytics: {URL} didn't answer: {error}")
+
+
+def page_path(value: str) -> str:
+    """A path, from a path or a full address."""
+    path = urlsplit(value).path if "://" in value else value
+    return path if path.startswith("/") else f"/{path}"
+
+
+def page_title(title: str) -> str:
+    """The title without the blog's name, which has been on either side of it."""
+    return re.sub(r" \| Thought Eddies$|^(Thought Eddies \||Way Enough -) ", "", title)
+
+
+def table(rows: list[list], head: list[str]) -> None:
+    """Prints rows with the numbers first, so long names can't push them around."""
+    lines = [head] + [[str(cell) for cell in row] for row in rows]
+    widths = [max(len(line[i]) for line in lines) for i in range(len(head) - 1)]
+    for line in lines:
+        numbers = [cell.rjust(width) for cell, width in zip(line, widths)]
+        print("  ".join([*numbers, line[-1]]).rstrip())
+
+
+def heading(command: str, data: dict) -> str:
+    """What the numbers below cover, and which counter they come from."""
+    line = f"{data['site']}, {data['from']} to {data['to']}"
+    if command == "trend":
+        line += ", both counters"
+    else:
+        covered = data["covered"][data["source"]]
+        line += f", from {NAMES[data['source']]}"
+        if covered is None:
+            line += " (nothing counted yet)"
+        elif covered["first"] > data["from"]:
+            line += f" (began {covered['first']})"
+        elif covered["last"] < data["to"]:
+            line += f" (last import {covered['last']})"
+    for name in ("path", "ref"):
+        if data[name] is not None:
+            line += f", {name} {data[name] or '(none sent)'}"
+    return line
+
+
+def show(command: str, data: dict) -> None:
+    print(heading(command, data))
+    if command == "summary":
+        flagged = f", {data['flagged']} more flagged as automated" if data["source"] == "visits" else ""
+        print(f"{data['visits']} visits{flagged}")
+        if data["previous"] is not None:
+            print(f"{data['previous']} visits in the same number of days before")
+        return
+    if command == "trend":
+        week = data["unit"] == "week"
+        print("Visits on a typical (median) day of each week" if week else "Visits a day")
+        rows = [
+            [*("-" if p[key] is None else p[key] for key in NAMES), p["from"]]
+            for p in data["points"]
+        ]
+        table(rows, ["visits", "goatcounter", "week of" if week else "day"])
+        return
+    rows = data[command]
+    if rows is None:
+        print("GoatCounter's history has no countries; try --source visits")
+        return
+    if not rows:
+        print("None")
+        return
+    label = {
+        "pages": lambda r: f"{r['path']}  {page_title(r['title'])}",
+        "referrers": lambda r: r["ref"] or "(none sent)",
+        "countries": lambda r: r["country"] or "(unknown)",
+        "missing": lambda r: r["path"]
+        + "".join(f"  <- {x['ref']} ({x['visits'] + x['flagged']})" for x in r["referrers"][:3] if x["ref"]),
+    }[command]
+    table(
+        [[r["visits"], r["flagged"], label(r)] for r in rows],
+        ["visits", "flagged", command],
+    )
+    if data["total"] > len(rows):
+        print(f"{data['total'] - len(rows)} more; raise --limit to see them")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="analytics", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--days", help="the last N days including today, or all (default 30)")
+    common.add_argument("--from", dest="start", metavar="DAY", help="first day, such as 2026-12-01")
+    common.add_argument("--to", metavar="DAY", help="last day (default today)")
+    common.add_argument("--path", type=page_path, help="only this page (a path or a full address)")
+    common.add_argument("--ref", help="only visits from this referrer; '' for none sent")
+    common.add_argument("--source", choices=["auto", *NAMES], default="auto", help="which counter")
+    common.add_argument("--limit", type=int, default=25, help="most rows to list (default 25)")
+    common.add_argument("--json", action="store_true", help="print the API's response")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    for name, about in COMMANDS.items():
+        commands.add_parser(name, parents=[common], help=about, description=about)
+    args = parser.parse_args()
+
+    if args.to and not args.start:
+        parser.error("--to needs --from")
+    params = {
+        "days": args.days,
+        "from": args.start,
+        "to": args.to or ("9999-12-31" if args.start else None),
+        "path": args.path,
+        "ref": args.ref,
+        "source": args.source,
+        "limit": args.limit,
+    }
+    data = fetch(args.command, {k: v for k, v in params.items() if v is not None})
+    if args.json or args.command == "visits":
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        show(args.command, data)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        sys.exit(1)

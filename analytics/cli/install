@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copy the command to ~/.local/bin. Run it again after changing the command.
+set -eu
+install -m 755 "$(dirname "$0")/analytics" "$HOME/.local/bin/analytics"
+echo "analytics: installed $HOME/.local/bin/analytics"

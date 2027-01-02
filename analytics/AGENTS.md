@@ -13,20 +13,27 @@ A Cloudflare Worker (`analytics`) and D1 database that count visits to danielcor
 
 Run these in `analytics/`, which has its own lockfile.
 
-- `pnpm dev` - migrate the local database and serve at `localhost:8787`, signed in, with the API token `local`.
+- `pnpm dev` - migrate the local database and serve at `localhost:8787`, signed in, with the API token `local`. Point the CLI at it with `ANALYTICS_URL=http://localhost:8787 ANALYTICS_API_TOKEN=local`.
 - `pnpm test`, `pnpm check` - tests against local D1 and KV, and types.
 - `pnpm run deploy` - migrate production and deploy. (`pnpm deploy` is a different, built-in command.)
 - Pushing `analytics/**` to `main` runs the tests and deploys the code, but GitHub's token can't change D1. Run `pnpm migrate` before pushing code that needs a new migration.
 - `pnpm exec wrangler -c wrangler.jsonc <command>` - anything else. Without `-c`, Wrangler stops with "Found both a user configuration file" once the blog has been built.
 - `python3 ../scripts/import_goatcounter.py` - load GoatCounter's history (`--export` makes a new export, at most one an hour; `--remote` loads production). Exports stay in `~/.cache/thought-eddies/goatcounter`: they name the account's email and this repo is public.
 
-## API
+## Reading the data
 
-Every request takes `from` and `to` (New York days, both included), and optionally `source=goatcounter` for the imported history and `site`. Counts come as `visits` and `flagged`, the visits that look automated.
+`cli/analytics` is a command for agents, installed with `cli/install` into `~/.local/bin`. `analytics --help` explains it. It and the page use the same API and filters (`src/query.ts`):
 
-- `/api/visits` - visits per path per day, with each path's title and whether it is missing.
-- `/api/referrers` - totals by referrer; add `ref=google.com` for the pages it sent people to. An empty `ref` means the browser sent none.
-- `/api/missing` - missing addresses with counts and what linked to them.
+- `days` (a number or `all`; 30 by default), or `from` and `to`. Days are New York days, both included.
+- `path` for one page, `ref` for one referrer (empty for visits whose browser sent none), `site`.
+- `source`: `visits`, `goatcounter`, or `auto`, which picks the one covering more of the range. The response names the one it used.
+
+Every response repeats its filters and gives the days each source covers. Counts come as `visits` and `flagged`, the visits that look automated.
+
+- `/api/summary` - totals, and `previous`: the same number of days before, or null when they weren't all counted.
+- `/api/trend` - both sources side by side: each day, or past 45 days the median day of each week.
+- `/api/pages`, `/api/referrers`, `/api/countries`, `/api/missing` - ranked lists, cut to `limit` (100), with the full `total`. GoatCounter has no countries.
+- `/api/visits` - every path's visits for each day.
 
 ## Rules
 

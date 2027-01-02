@@ -1,12 +1,16 @@
-import { isDay, TIME_ZONE } from './days';
-import { DEFAULT_SITE, Env } from './env';
+import { TIME_ZONE } from './days';
+import { Env } from './env';
+import { readQuery } from './query';
 import {
+  countries,
   missingPages,
   pathsByDay,
-  Range,
-  referrerPages,
   referrers,
+  topPages,
 } from './reports';
+import { summary, trend } from './trend';
+
+const DEFAULT_LIMIT = 100;
 
 async function authorized(request: Request, env: Env): Promise<boolean> {
   if (!env.API_TOKEN) return false;
@@ -30,32 +34,37 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ error: 'Method not allowed' }, 405);
 
   const { pathname, searchParams } = new URL(request.url);
-  const from = searchParams.get('from');
-  const to = searchParams.get('to');
-  const source = searchParams.get('source') ?? 'visits';
-  if (!isDay(from) || !isDay(to) || from > to)
-    return json({ error: 'from and to must be days, such as 2027-01-02' }, 400);
-  if (source !== 'visits' && source !== 'goatcounter')
-    return json({ error: 'source must be visits or goatcounter' }, 400);
-  const site = searchParams.get('site') ?? DEFAULT_SITE;
-  const range: Range = { site, source, from, to };
-  const about = { ...range, timeZone: TIME_ZONE };
+  const query = await readQuery(env.DB, searchParams);
+  if (typeof query === 'string') return json({ error: query }, 400);
+  const limit = Number(searchParams.get('limit') || DEFAULT_LIMIT);
+  if (!Number.isInteger(limit) || limit < 1)
+    return json({ error: 'limit must be a whole number above 0' }, 400);
+
+  const { today: _, ...filters } = query;
+  const about = { ...filters, timeZone: TIME_ZONE };
+  // `total` tells a caller when `limit` cut the list short.
+  const list = (name: string, rows: unknown[] | null) =>
+    json({
+      ...about,
+      total: rows && rows.length,
+      [name]: rows && rows.slice(0, limit),
+    });
 
   switch (pathname) {
-    case '/api/visits':
-      return json({ ...about, paths: await pathsByDay(env.DB, range) });
-    case '/api/referrers': {
-      const ref = searchParams.get('ref');
-      return ref === null
-        ? json({ ...about, referrers: await referrers(env.DB, range) })
-        : json({
-            ...about,
-            ref,
-            pages: await referrerPages(env.DB, range, ref),
-          });
-    }
+    case '/api/summary':
+      return json({ ...about, ...(await summary(env.DB, query)) });
+    case '/api/trend':
+      return json({ ...about, ...(await trend(env.DB, query)) });
+    case '/api/pages':
+      return list('pages', await topPages(env.DB, query));
+    case '/api/referrers':
+      return list('referrers', await referrers(env.DB, query));
+    case '/api/countries':
+      return list('countries', await countries(env.DB, query));
     case '/api/missing':
-      return json({ ...about, pages: await missingPages(env.DB, range) });
+      return list('missing', await missingPages(env.DB, query));
+    case '/api/visits':
+      return json({ ...about, paths: await pathsByDay(env.DB, query) });
     default:
       return json({ error: 'Not found' }, 404);
   }
