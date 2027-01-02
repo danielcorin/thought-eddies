@@ -6,7 +6,8 @@
     "dev": "wrangler -c wrangler.jsonc d1 migrations apply DB --local && wrangler -c wrangler.jsonc dev --var ACCESS_AUD:local --var API_TOKEN:local",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "deploy": "wrangler -c wrangler.jsonc d1 migrations apply DB --remote && wrangler -c wrangler.jsonc deploy"
+    "migrate": "wrangler -c wrangler.jsonc d1 migrations apply DB --remote",
+    "deploy": "pnpm run migrate && wrangler -c wrangler.jsonc deploy"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",

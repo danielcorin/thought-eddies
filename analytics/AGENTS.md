@@ -15,7 +15,8 @@ Run these in `analytics/`, which has its own lockfile.
 
 - `pnpm dev` - migrate the local database and serve at `localhost:8787`, signed in, with the API token `local`.
 - `pnpm test`, `pnpm check` - tests against local D1 and KV, and types.
-- `pnpm run deploy` - migrate production and deploy. Pushing `analytics/**` to `main` does the same. (`pnpm deploy` is a different, built-in command.)
+- `pnpm run deploy` - migrate production and deploy. (`pnpm deploy` is a different, built-in command.)
+- Pushing `analytics/**` to `main` runs the tests and deploys the code, but GitHub's token can't change D1. Run `pnpm migrate` before pushing code that needs a new migration.
 - `pnpm exec wrangler -c wrangler.jsonc <command>` - anything else. Without `-c`, Wrangler stops with "Found both a user configuration file" once the blog has been built.
 - `python3 ../scripts/import_goatcounter.py` - load GoatCounter's history (`--export` makes a new export, at most one an hour; `--remote` loads production). Exports stay in `~/.cache/thought-eddies/goatcounter`: they name the account's email and this repo is public.
 

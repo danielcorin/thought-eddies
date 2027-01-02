@@ -33,8 +33,10 @@ jobs:
       - name: Test
         run: cd analytics && pnpm check && pnpm test
 
-      - name: Migrate the database and deploy
-        run: cd analytics && pnpm run deploy
+      # The token can't change D1, so migrations run from Dan's Mac before the
+      # push that needs them: `pnpm migrate` in analytics/.
+      - name: Deploy Worker
+        run: cd analytics && pnpm exec wrangler -c wrangler.jsonc deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
