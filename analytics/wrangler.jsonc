@@ -10,9 +10,8 @@
     // filter lists block collectors on an `analytics.` host. This exact path
     // is more specific than the blog's `www.danielcorin.com/*`, so it wins.
     { "pattern": "www.danielcorin.com/_/page", "zone_name": "danielcorin.com" },
-    // The API and the private page need a hostname of their own. Adding this
-    // line and deploying creates its DNS record, which waits for Dan:
-    // { "pattern": "analytics.danielcorin.com", "custom_domain": true },
+    // The API and the private page. Deploying this manages the DNS record.
+    { "pattern": "analytics.danielcorin.com", "custom_domain": true },
   ],
   "d1_databases": [
     {
