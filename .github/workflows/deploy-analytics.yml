@@ -1,0 +1,40 @@
+name: Deploy Analytics Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'analytics/**'
+      - '.github/workflows/deploy-analytics.yml'
+
+concurrency:
+  group: deploy-analytics
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: analytics/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: cd analytics && pnpm install --frozen-lockfile
+
+      - name: Test
+        run: cd analytics && pnpm check && pnpm test
+
+      - name: Migrate the database and deploy
+        run: cd analytics && pnpm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

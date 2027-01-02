@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'newsletter/**'
+      - 'analytics/**'
   workflow_dispatch:
 
 concurrency:

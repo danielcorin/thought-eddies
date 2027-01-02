@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "analytics",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    // Readers' browsers post here. It is on the blog's own hostname because
+    // filter lists block collectors on an `analytics.` host. This exact path
+    // is more specific than the blog's `www.danielcorin.com/*`, so it wins.
+    { "pattern": "www.danielcorin.com/_/page", "zone_name": "danielcorin.com" },
+    // The API and the private page. Deploying this creates the DNS record.
+    { "pattern": "analytics.danielcorin.com", "custom_domain": true },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "analytics",
+      // Filled in at launch. Until then a deploy fails, which is intended.
+      "database_id": "SET-AT-LAUNCH",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "SALTS", "id": "SET-AT-LAUNCH" }],
+  "ratelimits": [
+    {
+      "name": "LIMITER",
+      "namespace_id": "4101",
+      "simple": { "limit": 60, "period": 60 },
+    },
+  ],
+  "vars": {
+    // The Access application's audience tag. Empty refuses everyone.
+    "ACCESS_AUD": "",
+  },
+  // Just before midnight UTC: clear old hashes and make tomorrow's salt.
+  "triggers": { "crons": ["45 23 * * *"] },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      // An invocation log keeps the whole request, IP address included.
+      "invocation_logs": false,
+    },
+  },
+  // `wrangler dev` only: pretend Access signed someone in.
+  "access": {
+    "dev": { "aud": "local", "identity": { "email": "dev@example.com" } },
+  },
+}

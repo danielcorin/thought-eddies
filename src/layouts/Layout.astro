@@ -226,6 +226,39 @@ const jsonLd = article && {
 				window.goatcounter = { path: window.location.pathname };
 			</script>
 		)}
+		<script is:inline data-missing={pageType === "404" ? "" : undefined}>
+			// Counts the visit (analytics/). Runs beside GoatCounter until cutover.
+			(function () {
+				try {
+					const missing = document.currentScript.hasAttribute("data-missing");
+					const canonical = new URL(document.querySelector('link[rel="canonical"]').href);
+					// Only the live site, outside frames, in browsers that haven't opted out.
+					if (location.origin !== canonical.origin || window !== window.parent) return;
+					if (localStorage.getItem("skipgc") === "t") return;
+
+					const count = function () {
+						// A prerendered page or background tab counts once it is looked at.
+						if (document.visibilityState !== "visible") return;
+						document.removeEventListener("visibilitychange", count);
+						navigator.sendBeacon(
+							"/_/page",
+							JSON.stringify({
+								// The 404 page's canonical URL hides the missing path.
+								path: missing ? location.pathname : canonical.pathname,
+								title: document.title,
+								referrer: document.referrer,
+								missing: missing,
+								webdriver: navigator.webdriver === true,
+							}),
+						);
+					};
+					document.addEventListener("visibilitychange", count);
+					count();
+				} catch (error) {
+					// Counting never gets in the way of the page.
+				}
+			})();
+		</script>
 		<script is:inline data-goatcounter="https://danielcorin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 	</body>
 </html>
