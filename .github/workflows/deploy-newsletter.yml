@@ -26,8 +26,10 @@ jobs:
       - name: Install dependencies
         run: cd newsletter && pnpm install --frozen-lockfile
 
+      # Without --config, Wrangler picks the blog's wrangler.jsonc one folder up
+      # over the wrangler.toml here.
       - name: Deploy Worker
-        run: cd newsletter && npx wrangler deploy
+        run: cd newsletter && npx wrangler deploy --config wrangler.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
